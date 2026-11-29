@@ -1,4 +1,4 @@
-name: MakeCode micro:bit build
+name: MakeCode micro:bit V2 build
 
 on:
   push:
@@ -12,6 +12,11 @@ on:
 jobs:
   makecode-build:
     runs-on: ubuntu-latest
+    env:
+      # This OS and its native audio mixer target micro:bit V2 CODAL only.
+      # Do not build the DAL/V1 variant: MicroBitAudio and the CODAL sound
+      # synthesizer headers are intentionally not part of the V1 runtime.
+      PXT_COMPILE_SWITCHES: csv---mbcodal
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -21,5 +26,5 @@ jobs:
           node-version: "22"
       - name: Install MakeCode command-line builder
         run: npm install --global makecode@1.3.6
-      - name: Build the micro:bit project
+      - name: Build the micro:bit V2 project
         run: mkc build
