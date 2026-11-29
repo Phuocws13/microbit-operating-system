@@ -1,0 +1,23 @@
+name: OS source integrity
+
+on:
+  push:
+    branches:
+      - main
+      - "os/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  source-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run integration regression checks
+        run: python tests/check_os_structure.py
