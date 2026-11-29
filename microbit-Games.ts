@@ -123,6 +123,15 @@ let _inputSingleCommitHoldUntil = 0
 let _inputPolledChordEventPending = false
 let _inputPolledChordEventUntil = 0
 
+// OS lifecycle: the game engine is updated only while Games is foregrounded.
+let _gamesAppActive = false
+let _gamesInputRequireRelease = true
+let _gamesExitHandler: () => void = function () { }
+let _gamesExitHandlerRegistered = false
+let _inputChordStartedAt = 0
+let _inputChordLongHandled = false
+let INPUT_APP_EXIT_LONG_MS = 900
+
 let GAME_EVENT_COLLISION = 1
 let GAME_EVENT_ENTITY_SPAWNED = 2
 let GAME_EVENT_ENTITY_REMOVED = 3
@@ -2109,17 +2118,28 @@ function inputDispatchChordAt(now: number, fromPlatformEvent: boolean) {
     _inputCommittedA = true
     _inputCommittedB = true
     _inputSingleCommittedDuringHold = false
+    _inputChordStartedAt = now
+    _inputChordLongHandled = false
 
     if (!fromPlatformEvent) {
         _inputPolledChordEventPending = true
         _inputPolledChordEventUntil = (now + INPUT_PLATFORM_CHORD_EVENT_DEDUPE_MS) | 0
     }
-    engineHandleButton(GAME_BUTTON_AB)
+    // Defer A+B until release so a long chord can exit Games safely.
 }
 function inputDispatchChord() { inputDispatchChordAt(control.millis(), true) }
 function inputUpdateChordLock(now: number) {
+    if (!_gamesAppActive) return
     let aDown = input.buttonIsPressed(Button.A)
     let bDown = input.buttonIsPressed(Button.B)
+
+    // Consume the A+B chord used by the OS to enter Games.
+    if (_gamesInputRequireRelease) {
+        _inputPreviousA = aDown
+        _inputPreviousB = bDown
+        if (!aDown && !bDown) _gamesInputRequireRelease = false
+        return
+    }
     let newA = aDown && !_inputPreviousA
     let newB = bDown && !_inputPreviousB
 
@@ -2144,12 +2164,29 @@ function inputUpdateChordLock(now: number) {
     if ((newA || newB) && !_inputPreviousA && !_inputPreviousB) _inputSingleCommittedDuringHold = false
 
     if (_inputChordActive) {
-        if (aDown || bDown) _inputChordLockUntil = (now + INPUT_CHORD_SUPPRESSION_MS) | 0
-        else if (inputElapsed(now, _inputChordLockUntil) >= 0) {
+        if (aDown || bDown) {
+            _inputChordLockUntil = (now + INPUT_CHORD_SUPPRESSION_MS) | 0
+            if (
+                aDown && bDown &&
+                !_inputChordLongHandled &&
+                engineGetCurrentScreen() == ENGINE_SCREEN_MENU &&
+                inputElapsed(now, _inputChordStartedAt) >= INPUT_APP_EXIT_LONG_MS
+            ) {
+                _inputChordLongHandled = true
+                if (_gamesExitHandlerRegistered) {
+                    const handler: () => void = _gamesExitHandler
+                    gamesAppStop()
+                    handler()
+                    return
+                }
+            }
+        } else if (inputElapsed(now, _inputChordLockUntil) >= 0) {
             _inputChordActive = false
             _inputChordLockSet = false
             _inputCommittedA = false
             _inputCommittedB = false
+            if (!_inputChordLongHandled) engineHandleButton(GAME_BUTTON_AB)
+            _inputChordLongHandled = false
         }
         _inputPreviousA = aDown
         _inputPreviousB = bDown
@@ -2182,6 +2219,7 @@ function inputUpdateChordLock(now: number) {
     _inputPreviousB = bDown
 }
 function inputHandleSingleButtonEvent(button: number) {
+    if (!_gamesAppActive || _gamesInputRequireRelease) return
     let now = control.millis()
     // If polling saw this press, its down-edge action or pending tap is already
     // accounted for. Consume the release-based event at any reasonable age.
@@ -2213,15 +2251,53 @@ function inputHandleSingleButtonEvent(button: number) {
     }
 }
 
-input.onButtonPressed(Button.A, function () { inputHandleSingleButtonEvent(GAME_BUTTON_A) })
-input.onButtonPressed(Button.B, function () { inputHandleSingleButtonEvent(GAME_BUTTON_B) })
-input.onButtonPressed(Button.AB, function () { inputDispatchChord() })
-
-// ============================================================================
-// INCLUDED MODULE: main.ts
-// ============================================================================
-
-basic.forever(function () {
-    engineTick(control.millis())
-    basic.pause(ENGINE_CONFIG.tickMs)
+input.onButtonPressed(Button.A, function () {
+    if (_gamesAppActive) inputHandleSingleButtonEvent(GAME_BUTTON_A)
 })
+input.onButtonPressed(Button.B, function () {
+    if (_gamesAppActive) inputHandleSingleButtonEvent(GAME_BUTTON_B)
+})
+input.onButtonPressed(Button.AB, function () {
+    if (_gamesAppActive && !_gamesInputRequireRelease) inputDispatchChord()
+})
+
+// Public lifecycle used by the operating-system application manager.
+function gamesAppSetExitHandler(handler: () => void) {
+    if (typeof handler == "function") {
+        _gamesExitHandler = handler
+        _gamesExitHandlerRegistered = true
+    }
+}
+
+function gamesAppStart() {
+    engineEnsureInitialized(control.millis())
+    if (_engineScreen != ENGINE_SCREEN_MENU) engineReturnToMenu()
+    inputClearPending()
+    _inputChordActive = false
+    _inputChordLockSet = false
+    _inputCommittedA = false
+    _inputCommittedB = false
+    _inputSingleCommittedDuringHold = false
+    _inputPolledChordEventPending = false
+    _inputChordLongHandled = false
+    _gamesInputRequireRelease = true
+    _inputPreviousA = input.buttonIsPressed(Button.A)
+    _inputPreviousB = input.buttonIsPressed(Button.B)
+    _gamesAppActive = true
+    rendererInvalidateCache()
+    engineRequestRedraw()
+}
+
+function gamesAppUpdate(now: number) {
+    if (_gamesAppActive) engineTick(now)
+}
+
+function gamesAppStop() {
+    if (!_gamesAppActive) return
+    _gamesAppActive = false
+    inputClearPending()
+    if (_engineScreen == ENGINE_SCREEN_RUNNING) engineReturnToMenu()
+    entityPoolClear()
+    eventBusClear()
+    basic.clearScreen()
+}
