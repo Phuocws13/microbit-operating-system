@@ -1,0 +1,36 @@
+# Integration status
+
+## Branch
+
+`os/four-app-kernel` — integration work based on the OS repository's four standalone application sources.
+
+## Completed in this integration pass
+
+- Added the single OS scheduler and four-entry menu.
+- Added the short boot animation and A+B startup gate.
+- Added menu navigation and long-A+B application launch.
+- Added short-A+B menu idle and long-A+B wake using the micro:bit V2 Power extension.
+- Added lifecycle entry/update/stop functions to all four apps.
+- Removed all four app-owned `basic.forever` loops so the OS owns foreground scheduling.
+- Kept Clock's timekeeping/checkpoint logic running as an OS service while another app is foregrounded.
+- Kept the canonical Music V3.10.1 source and added its separately maintained song library and native extension.
+- Limited native Music voice initialization to one app-lifetime allocation and shut off speaker output when Music exits.
+- Changed Sensors' two microphone-buffer resets to in-place element resets.
+- Added source-structure checks and a GitHub Actions workflow.
+
+## Important constraints and pending verification
+
+- Games, Clock, Sensors and Music remain the only user-facing applications.
+- The source changes preserve the existing Games engine configuration, sensor feature set, Clock BLE protocol and Music monophonic engine.
+- Clock has no battery-backed RTC. The flash value is only a holdover checkpoint.
+- Exact Clock time catch-up across Power-extension wait mode needs physical verification.
+- The micro:bit V2 Power extension is pinned at v0.2.7; low-power entry and wake must be confirmed on the physical board.
+- The Music native C++ extension has not yet been compiled by the hosted MakeCode/PXT toolchain.
+- No firmware flash or physical micro:bit V2 test has been performed as part of this change.
+
+## Required next validation
+
+1. Confirm the structural test workflow passes.
+2. Import the branch as a MakeCode project and run its TypeScript/PXT check.
+3. Complete the hosted native C++ build for the audio extension.
+4. Flash and test boot, menu, app lifecycle, BLE, sensors, Music, power wait and wake on the actual micro:bit V2.
