@@ -1,0 +1,19 @@
+{
+  "name": "microbit-four-app-os",
+  "description": "Four-application BBC micro:bit V2 operating environment",
+  "dependencies": {
+    "core": "*",
+    "bluetooth": "*",
+    "microbit-pxt-flashstorage": "github:bsiever/microbit-pxt-flashstorage#v0.1.4",
+    "power": "github:microbit-foundation/pxt-microbit-v2-power#v0.2.7",
+    "microbit-polyphonic-audio": "file:extensions/microbit-polyphonic-audio"
+  },
+  "files": [
+    "main.ts",
+    "microbit-Games.ts",
+    "microbit-Clock.ts",
+    "microbit-Sensors.ts",
+    "microbit-Music.ts",
+    "music.ts"
+  ]
+}
