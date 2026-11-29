@@ -51,7 +51,6 @@
 // Poll audio events faster than the 5 ms encoded time quantum so very short
 // notes are less likely to be skipped by the foreground scheduler.
 const MUSIC_LOOP_INTERVAL_MS: number = 4;
-const MUSIC_IDLE_LOOP_INTERVAL_MS: number = 80;
 const MUSIC_RENDER_INTERVAL_MS: number = 55; // Reference interval for visual envelope smoothing.
 
 const MUSIC_BUTTON_HOLD_MS: number = 360;
@@ -160,8 +159,8 @@ const MUSIC_INPUT_CHORD: number = 3;
 // ---------------------------------------------------------------------------
 
 let musicAppActive: boolean = false;
-let musicLoopInstalled: boolean = false;
 let musicAudioReady: boolean = false;
+let musicAudioInitAttempted: boolean = false;
 let musicAppExitHandlerRegistered: boolean = false;
 
 let musicAppExitHandler: () => void = function (): void { };
@@ -1603,6 +1602,7 @@ function musicAppStop(): void {
     musicInputRequireRelease = true;
 
     musicStopAudio();
+    music.setBuiltInSpeakerEnabled(false);
     musicState = MUSIC_STOPPED;
     musicPositionOffsetMs = 0;
     musicResetReader();
@@ -1632,11 +1632,14 @@ function musicAppStart(): void {
 
     // Enable the onboard speaker before registering the one mono mixer source.
     music.setBuiltInSpeakerEnabled(true);
-    const toneShapeReady: boolean =
-        microbitPolyAudio.setToneShape(MUSIC_AUDIO_TONE_SHAPE) === 0;
-    musicAudioReady = toneShapeReady &&
-        MUSIC_AUDIO_ACTIVE_VOICES === 1 &&
-        microbitPolyAudio.init(MUSIC_AUDIO_VOICE_COUNT) === 0;
+    if (!musicAudioInitAttempted) {
+        musicAudioInitAttempted = true;
+        const toneShapeReady: boolean =
+            microbitPolyAudio.setToneShape(MUSIC_AUDIO_TONE_SHAPE) === 0;
+        musicAudioReady = toneShapeReady &&
+            MUSIC_AUDIO_ACTIVE_VOICES === 1 &&
+            microbitPolyAudio.init(MUSIC_AUDIO_VOICE_COUNT) === 0;
+    }
 
     // Pin CODAL's global output master to unity. The app's own volume control is
     // applied only to voice 0 through the extension's per-channel mixer gain.
@@ -1670,39 +1673,16 @@ function musicAppStart(): void {
         musicShowError(now, MUSIC_PARSE_ERROR_MS);
     }
 
-    // Install exactly one persistent loop, even after repeated OS app entries.
-    if (!musicLoopInstalled) {
-        musicLoopInstalled = true;
-
-        basic.forever(function (): void {
-            if (musicAppActive) {
-                const tickNow: number = input.runningTime();
-
-                musicHandleInput(tickNow);
-                musicUpdateVolumeRamp(tickNow);
-                musicUpdatePlayback(tickNow);
-
-                if (
-                    musicAppActive &&
-                    musicElapsed(tickNow, musicLastRenderAt) >= MUSIC_RENDER_INTERVAL_MS
-                ) {
-                    musicLastRenderAt = tickNow;
-                    musicRender(tickNow);
-                }
-
-                basic.pause(MUSIC_LOOP_INTERVAL_MS);
-            } else {
-                basic.pause(MUSIC_IDLE_LOOP_INTERVAL_MS);
-            }
-        });
-    }
 }
 
-
-// ---------------------------------------------------------------------------
-// 13. STANDALONE START
-// For OS integration, remove this line; let the OS register the exit handler
-// and call musicAppStart() when opening Music.
-// ---------------------------------------------------------------------------
-
-musicAppStart();
+// Called by the OS scheduler at the dedicated 4 ms playback interval.
+function musicAppUpdate(now: number): void {
+    if (!musicAppActive) return
+    musicHandleInput(now)
+    musicUpdateVolumeRamp(now)
+    musicUpdatePlayback(now)
+    if (musicAppActive && musicElapsed(now, musicLastRenderAt) >= MUSIC_RENDER_INTERVAL_MS) {
+        musicLastRenderAt = now
+        musicRender(now)
+    }
+}
