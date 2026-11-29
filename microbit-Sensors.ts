@@ -89,6 +89,9 @@ let SCROLL_ACTION_CLEAR_SCREEN = 1
 let currentScreen = SCREEN_SELECTOR
 let selectedSensor = 0
 let compassMode = COMPASS_CALIBRATION
+let sensorsAppActive = false
+let sensorsExitHandler: () => void = function () { }
+let sensorsExitHandlerRegistered = false
 
 // Compass calibration is deliberately required once per program run before
 // heading-based modes are enabled. The micro:bit stores its calibration, but
@@ -477,7 +480,9 @@ function returnToSensorSelector() {
     resetHeadingFilter()
     resetMagneticFilter()
 
-    microphoneBuffer = [0, 0, 0]
+    microphoneBuffer[0] = 0
+    microphoneBuffer[1] = 0
+    microphoneBuffer[2] = 0
     microphoneBufferIndex = 0
     microphoneBufferCount = 0
     microphoneMeterLevel = 0
@@ -511,7 +516,9 @@ function openSelectedSensor() {
         basic.clearScreen()
     } else {
         currentScreen = SCREEN_MICROPHONE
-        microphoneBuffer = [0, 0, 0]
+        microphoneBuffer[0] = 0
+        microphoneBuffer[1] = 0
+        microphoneBuffer[2] = 0
         microphoneBufferIndex = 0
         microphoneBufferCount = 0
         microphoneMeterLevel = 0
@@ -521,11 +528,23 @@ function openSelectedSensor() {
     }
 }
 
-function handleShortAB() {
-    // On the standalone selector there is no OS menu to return to yet.
-    if (currentScreen != SCREEN_SELECTOR) {
-        returnToSensorSelector()
+function sensorsAppSetExitHandler(handler: () => void) {
+    if (typeof handler == "function") {
+        sensorsExitHandler = handler
+        sensorsExitHandlerRegistered = true
     }
+}
+
+function sensorsInvokeExitHandler() {
+    if (!sensorsExitHandlerRegistered) return
+    const handler: () => void = sensorsExitHandler
+    sensorsAppStop()
+    handler()
+}
+
+function handleShortAB() {
+    if (currentScreen != SCREEN_SELECTOR) returnToSensorSelector()
+    else sensorsInvokeExitHandler()
 }
 
 function handleLongAB() {
@@ -1104,27 +1123,46 @@ function updateErrorScreen(now: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Main application loop
+// Operating-system application lifecycle
 // ---------------------------------------------------------------------------
-renderSensorSelector()
+function sensorsAppStart() {
+    sensorsAppActive = true
+    currentScreen = SCREEN_SELECTOR
+    selectedSensor = clampNumber(selectedSensor, 0, 3)
+    stopScrolling()
+    temperatureSampling = false
+    temperatureQueued = false
+    compassDirectionHoldActive = false
+    compassMagneticNumberHoldActive = false
+    inputLockedUntilRelease = true
+    pendingButton = 0
+    chordActive = false
+    chordLongActionFired = false
+    basic.clearScreen()
+    renderSensorSelector()
+}
 
-basic.forever(() => {
-    let now = input.runningTime()
-
+function sensorsAppUpdate(now: number) {
+    if (!sensorsAppActive) return
     updateButtonControls(now)
-
-    if (currentScreen == SCREEN_ACCELEROMETER) {
-        updateAccelerometer(now)
-    } else if (currentScreen == SCREEN_COMPASS) {
-        updateCompass(now)
-    } else if (currentScreen == SCREEN_TEMPERATURE) {
-        updateTemperature(now)
-    } else if (currentScreen == SCREEN_MICROPHONE) {
-        updateMicrophone(now)
-    } else if (currentScreen == SCREEN_ERROR) {
-        updateErrorScreen(now)
-    }
-
+    if (currentScreen == SCREEN_ACCELEROMETER) updateAccelerometer(now)
+    else if (currentScreen == SCREEN_COMPASS) updateCompass(now)
+    else if (currentScreen == SCREEN_TEMPERATURE) updateTemperature(now)
+    else if (currentScreen == SCREEN_MICROPHONE) updateMicrophone(now)
+    else if (currentScreen == SCREEN_ERROR) updateErrorScreen(now)
     updateScrolling(now)
-    basic.pause(LOOP_INTERVAL_MS)
-})
+}
+
+function sensorsAppStop() {
+    if (!sensorsAppActive) return
+    sensorsAppActive = false
+    stopScrolling()
+    temperatureSampling = false
+    temperatureQueued = false
+    compassDirectionHoldActive = false
+    compassMagneticNumberHoldActive = false
+    pendingButton = 0
+    chordActive = false
+    inputLockedUntilRelease = true
+    basic.clearScreen()
+}
