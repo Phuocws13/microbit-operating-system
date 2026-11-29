@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Static integration checks for the BBC micro:bit V2 four-app OS.
+
+These checks catch source-structure regressions. They do not replace a PXT
+compile, firmware build, or hands-on micro:bit V2 validation.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+APP_FILES = {
+    "microbit-Games.ts": ("gamesAppStart", "gamesAppUpdate", "gamesAppStop", "gamesAppSetExitHandler"),
+    "microbit-Clock.ts": ("clockAppStart", "clockAppUpdate", "clockAppStop", "clockAppSetExitHandler"),
+    "microbit-Sensors.ts": ("sensorsAppStart", "sensorsAppUpdate", "sensorsAppStop", "sensorsAppSetExitHandler"),
+    "microbit-Music.ts": ("musicAppStart", "musicAppUpdate", "musicAppStop", "musicAppSetExitHandler"),
+}
+
+DECLARATION = re.compile(
+    r"^(?:export\s+)?(?:const|let|var|function|class|interface|enum|type)\s+"
+    r"([A-Za-z_$][A-Za-z0-9_$]*)"
+)
+
+
+def read(relative_path: str) -> str:
+    path = ROOT / relative_path
+    if not path.is_file():
+        raise AssertionError(f"Required project file is missing: {relative_path}")
+    return path.read_text(encoding="utf-8")
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+def main() -> None:
+    manifest = json.loads(read("pxt.json"))
+    require(manifest.get("name") == "microbit-four-app-os", "Unexpected MakeCode project name")
+
+    expected_files = {
+        "main.ts",
+        "microbit-Games.ts",
+        "microbit-Clock.ts",
+        "microbit-Sensors.ts",
+        "microbit-Music.ts",
+        "music.ts",
+    }
+    require(set(manifest.get("files", [])) == expected_files, "MakeCode source file list is incomplete or contains extras")
+
+    dependencies = manifest.get("dependencies", {})
+    for name in ("bluetooth", "microbit-pxt-flashstorage", "power", "microbit-polyphonic-audio"):
+        require(name in dependencies, f"Missing MakeCode dependency: {name}")
+    require(
+        dependencies["microbit-pxt-flashstorage"].endswith("#v0.1.4"),
+        "Flash Storage dependency must remain pinned to v0.1.4",
+    )
+    require(
+        dependencies["power"].endswith("#v0.2.7"),
+        "Power dependency must remain pinned to v0.2.7",
+    )
+
+    sources = {path: read(path) for path in expected_files}
+    main_source = sources["main.ts"]
+
+    # Exactly one foreground scheduler owns application updates.
+    forever_count = sum(len(re.findall(r"basic\.forever\s*\(", source)) for source in sources.values())
+    require(forever_count == 1, f"Expected one OS forever loop, found {forever_count}")
+    require(len(re.findall(r"basic\.forever\s*\(", main_source)) == 1, "OS kernel must own the scheduler")
+
+    require("OS_MENU_APP_COUNT = 4" in main_source, "The OS must expose exactly four apps")
+    icon_match = re.search(r"const OS_MENU_ICONS:\s*string\[\]\s*=\s*\[(.*?)\]", main_source, re.S)
+    require(icon_match is not None, "Application icon table is missing")
+    icons = re.findall(r'"([01]+)"', icon_match.group(1))
+    require(len(icons) == 4 and all(len(icon) == 20 for icon in icons), "Four menu icons must each use 20 pixels")
+
+    boot_match = re.search(r"const OS_BOOT_FRAMES:\s*string\[\]\s*=\s*\[(.*?)\]", main_source, re.S)
+    require(boot_match is not None, "Boot animation frames are missing")
+    boot_frames = re.findall(r'"([01]+)"', boot_match.group(1))
+    require(len(boot_frames) >= 4 and all(len(frame) == 25 for frame in boot_frames), "Boot frames must be 5x5")
+    require("pixel == 12" in main_source, "Boot animation must keep the centre LED blinking")
+    require("power.lowPowerRequest(LowPowerMode.Wait)" in main_source, "Low-power wait mode is missing")
+    require("power.fullPowerOn(FullPowerSource.A)" in main_source, "Button A is not configured as a wake source")
+    require("power.fullPowerOn(FullPowerSource.B)" in main_source, "Button B is not configured as a wake source")
+
+    for filename, functions in APP_FILES.items():
+        source = sources[filename]
+        require(not re.search(r"basic\.forever\s*\(", source), f"{filename} still owns an application loop")
+        for name in functions:
+            require(re.search(rf"function\s+{name}\s*\(", source) is not None, f"{filename} is missing {name}")
+        require(not re.search(r"input\.onLogo|input\.logoIsPressed", source), f"{filename} unexpectedly uses the touch logo")
+
+    games = sources["microbit-Games.ts"]
+    require("let ENTITY_POOL_CAPACITY = 20" in games, "Games entity pool capacity changed unexpectedly")
+    require("let INPUT_CHORD_GRACE_MS = 60" in games, "Games chord grace tuning changed unexpectedly")
+    require("let INPUT_CHORD_SUPPRESSION_MS = 60" in games, "Games chord suppression tuning changed unexpectedly")
+
+    clock = sources["microbit-Clock.ts"]
+    for api in ("bluetooth.onBluetoothConnected", "bluetooth.onBluetoothDisconnected", "bluetooth.onUartDataReceived"):
+        require(api in clock, f"Clock BLE functionality is missing {api}")
+    require("flashstorage.put" in clock and "flashstorage.get" in clock, "Clock flash checkpoint functionality is missing")
+    require("function clockSystemUpdate" in clock, "Clock background time service is missing")
+
+    sensors = sources["microbit-Sensors.ts"]
+    require("microphoneBuffer = [0, 0, 0]" not in sensors, "Sensor page transitions should reuse the microphone buffer")
+
+    music = sources["microbit-Music.ts"]
+    require("MUSIC_AUDIO_ACTIVE_VOICES === 1" in music, "Music must remain monophonic")
+    require(music.count("microbitPolyAudio.init(MUSIC_AUDIO_VOICE_COUNT)") == 1, "Music native voice should be initialized once")
+    require("music.setBuiltInSpeakerEnabled(false)" in music, "Music must turn off the speaker on exit")
+    require(not re.search(r"^\s*musicAppStart\(\);\s*$", music, re.M), "Music standalone startup must be disabled in the OS")
+
+    # These resources are required for the Music app to build.
+    read("extensions/microbit-polyphonic-audio/pxt.json")
+    read("extensions/microbit-polyphonic-audio/main.ts")
+    read("extensions/microbit-polyphonic-audio/polyphonic.cpp")
+
+    # All root TypeScript files share one PXT scope. Top-level names must be unique.
+    declared: dict[str, str] = {}
+    for filename, source in sources.items():
+        for line_number, line in enumerate(source.splitlines(), 1):
+            match = DECLARATION.match(line)
+            if not match:
+                continue
+            name = match.group(1)
+            location = f"{filename}:{line_number}"
+            require(name not in declared, f"Top-level name collision for {name}: {declared.get(name)} and {location}")
+            declared[name] = location
+
+    print("PASS: four-app manifest, one scheduler, 4 app lifecycles, boot/menu geometry,")
+    print("      low-power wake sources, Games tuning, Clock BLE/flash, Sensors buffer reuse,")
+    print("      Music single-voice lifecycle, extension files and shared-scope symbol uniqueness.")
+
+
+if __name__ == "__main__":
+    main()
