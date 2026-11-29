@@ -57,8 +57,18 @@ def main() -> None:
     require(set(manifest.get("files", [])) == expected_files, "MakeCode source file list is incomplete or contains extras")
 
     dependencies = manifest.get("dependencies", {})
-    for name in ("bluetooth", "microbit-pxt-flashstorage", "power"):
+    for name in ("bluetooth", "microbit-pxt-flashstorage", "power", "microphone"):
         require(name in dependencies, f"Missing MakeCode dependency: {name}")
+    require(
+        dependencies["microphone"] == "*",
+        "Sensor microphone package must be explicit and reproducible",
+    )
+
+    build_workflow = read(".github/workflows/makecode-build.yml")
+    require(
+        "PXT_COMPILE_SWITCHES: csv---mbcodal" in build_workflow,
+        "The V2-only OS must compile the CODAL variant, not the V1 DAL variant",
+    )
     require("microbit-polyphonic-audio" not in dependencies, "Audio shim should compile as root-project files")
     require(
         dependencies["microbit-pxt-flashstorage"].endswith("#v0.1.4"),
