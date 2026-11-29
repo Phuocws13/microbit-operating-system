@@ -77,6 +77,12 @@ const CLOCK_STORAGE_KEY = "clock_ict"
 let clockValid = false
 let clockDirty = false
 
+let clockSystemInitialized = false
+let clockAppActive = false
+let clockExitHandler: () => void = function () { }
+let clockExitHandlerRegistered = false
+let previousLoopTime = 0
+
 let clockYear = 2026
 let clockMonth = 1
 let clockDay = 1
@@ -872,9 +878,10 @@ function handleButtonInput(now: number): void {
             chordHandled = true
         }
 
-        // Any release ends the chord.
-        // A short chord never triggers A or B individually.
+        // Long A+B is reserved for Clock's Bluetooth synchronization.
+        // Short A+B exits Clock when it is hosted by the OS.
         if (!aPressed || !bPressed) {
+            if (!chordHandled) clockInvokeExitHandler()
             buttonMode = BUTTON_WAIT_RELEASE
         }
 
@@ -895,160 +902,101 @@ function handleButtonInput(now: number): void {
 
 
 // ============================================================================
-// 19. INITIALIZATION
+// 19. OS LIFECYCLE AND SCHEDULER SERVICES
 // ============================================================================
 
-led.setBrightness(LED_BRIGHTNESS)
+function clockAppSetExitHandler(handler: () => void): void {
+    if (typeof handler == "function") {
+        clockExitHandler = handler
+        clockExitHandlerRegistered = true
+    }
+}
 
-basic.clearScreen()
+function clockInvokeExitHandler(): void {
+    if (!clockExitHandlerRegistered) return
+    const handler: () => void = clockExitHandler
+    clockAppStop()
+    handler()
+}
 
-// Recover the previous checkpoint, if available.
-loadClock()
+function clockSystemInit(): void {
+    if (clockSystemInitialized) return
+    led.setBrightness(LED_BRIGHTNESS)
+    basic.clearScreen()
+    loadClock()
+    previousLoopTime = input.runningTime()
+    clockSystemInitialized = true
+}
 
-basic.clearScreen()
+function clockAppStart(): void {
+    clockSystemInit()
+    clockAppActive = true
+    led.setBrightness(LED_BRIGHTNESS)
+    buttonMode = BUTTON_WAIT_RELEASE
+    chordHandled = false
+    displayBusy = false
+    syncFailureQueued = false
+    basic.clearScreen()
+    if (clockValid) displayTime()
+}
 
+function clockAppStop(): void {
+    if (bleEnabled) disableBluetooth()
+    clockAppActive = false
+    buttonMode = BUTTON_WAIT_RELEASE
+    chordHandled = false
+    displayBusy = false
+    syncFailureQueued = false
+    basic.clearScreen()
+}
 
-// ============================================================================
-// 20. MAIN LOOP
-// ============================================================================
-
-let previousLoopTime = input.runningTime()
-
-
-basic.forever(function () {
-
-    let now = input.runningTime()
-
-    let elapsed = elapsedMilliseconds(
-        previousLoopTime,
-        now
-    )
-
+// Runs in every awake OS state so the clock is not tied to its foreground UI.
+function clockSystemUpdate(now: number): void {
+    if (!clockSystemInitialized) clockSystemInit()
+    let elapsed = elapsedMilliseconds(previousLoopTime, now)
     previousLoopTime = now
 
-
-    // ========================================================================
-    // CLOCK TICKING
-    // ========================================================================
-
     if (clockValid) {
-
         subSecondMs += elapsed
-
-        // Catch up accurately if the display temporarily occupied the CPU.
         while (subSecondMs >= 1000) {
-
             subSecondMs -= 1000
-
             advanceOneSecond()
         }
-
         millisecondsSinceCheckpoint += elapsed
-
-
-        // ====================================================================
-        // FLASH CHECKPOINTING AND RETRIES
-        // ====================================================================
-
         if (clockDirty) {
-
             if (storageWriteFailed) {
-
-                // Retry a failed write only after the backoff interval.
-                if (elapsedMilliseconds(
-                    lastStorageAttemptAt,
-                    now
-                ) >= FLASH_RETRY_INTERVAL_MS) {
-
+                if (elapsedMilliseconds(lastStorageAttemptAt, now) >= FLASH_RETRY_INTERVAL_MS) {
                     saveClock()
                 }
-
-            } else if (
-                millisecondsSinceCheckpoint >=
-                FLASH_SAVE_INTERVAL_MS
-            ) {
-
+            } else if (millisecondsSinceCheckpoint >= FLASH_SAVE_INTERVAL_MS) {
                 saveClock()
             }
         }
     }
 
-
-    // ========================================================================
-    // FIVE-MINUTE BLE ADVERTISING TIMEOUT
-    // ========================================================================
-
-    if (bleEnabled &&
-        !bleAdvertisingStopped &&
-        elapsedMilliseconds(bleActivatedAt, now) >=
-        BLE_ADVERTISING_TIMEOUT_MS) {
-
+    if (bleEnabled && !bleAdvertisingStopped &&
+        elapsedMilliseconds(bleActivatedAt, now) >= BLE_ADVERTISING_TIMEOUT_MS) {
         bluetooth.stopAdvertising()
-
         bleAdvertisingStopped = true
     }
 
-
-    // ========================================================================
-    // SYNCHRONIZATION RETRIES AND TIMEOUT
-    // ========================================================================
-
     if (syncPending && bleEnabled && bluetoothConnected) {
-
-        let syncElapsed = elapsedMilliseconds(
-            syncStartedAt,
-            now
-        )
-
+        let syncElapsed = elapsedMilliseconds(syncStartedAt, now)
         if (syncElapsed >= SYNC_TIMEOUT_MS) {
-
             syncPending = false
             syncFailureQueued = true
-
-        } else if (
-            elapsedMilliseconds(lastSyncRequestAt, now) >=
-            SYNC_REQUEST_INTERVAL_MS
-        ) {
-
+        } else if (elapsedMilliseconds(lastSyncRequestAt, now) >= SYNC_REQUEST_INTERVAL_MS) {
             sendSyncRequest()
         }
     }
+}
 
-
-    // ========================================================================
-    // DEFERRED SYNCHRONIZATION FAILURE DISPLAY
-    // ========================================================================
-
-    if (syncFailureQueued && !displayBusy) {
-        displaySyncFailure()
-    }
-
-
-    // ========================================================================
-    // BUTTON PROCESSING
-    // ========================================================================
-
-    if (!displayBusy) {
-        handleButtonInput(now)
-    }
-
-
-    // ========================================================================
-    // RADAR ANIMATION
-    // ========================================================================
-
-    if (bleEnabled &&
-        !displayBusy &&
-        elapsedMilliseconds(lastRadarDrawAt, now) >=
-        RADAR_INTERVAL_MS) {
-
+function clockAppUpdate(now: number): void {
+    if (!clockAppActive) return
+    if (syncFailureQueued && !displayBusy) displaySyncFailure()
+    if (!displayBusy) handleButtonInput(now)
+    if (bleEnabled && !displayBusy &&
+        elapsedMilliseconds(lastRadarDrawAt, now) >= RADAR_INTERVAL_MS) {
         drawRadarFrame()
     }
-
-
-    // ========================================================================
-    // MAIN LOOP INTERVAL
-    // ========================================================================
-
-    basic.pause(MAIN_LOOP_INTERVAL_MS)
-})
+}
