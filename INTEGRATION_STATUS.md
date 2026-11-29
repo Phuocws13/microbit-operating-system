@@ -49,3 +49,10 @@
 - The first automated MakeCode build resolved the pinned Flash Storage and Power packages, then failed because the nested local audio package was not materialized by the project builder.
 - The root MakeCode manifest now lists the Music audio TypeScript shim and native C++ implementation directly as root-project source files. The original extension manifest is retained for provenance; the redundant local-package dependency is removed.
 - The MakeCode build workflow must be rerun to verify TypeScript and native audio compilation.
+
+
+## Root shim declaration
+
+- The MakeCode compiler's next validation pass requested a root-level `shims.d.ts` because the native C++ source is compiled in the main project.
+- Added a minimal namespace declaration file and listed it in the root project manifest.
+- The source-integrity regression test now requires this file; the subsequent MakeCode build remains the authority for whether this package layout is valid.

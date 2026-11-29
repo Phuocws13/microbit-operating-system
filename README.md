@@ -12,6 +12,7 @@ A MakeCode TypeScript operating environment for the BBC micro:bit V2. The projec
 - `music.ts` — canonical generated song library from the Music application's V3.10.1 MakeCode project.
 - `extensions/microbit-polyphonic-audio/` — vendored Music native audio source; its shim and C++ implementation are listed directly in the root project manifest.
 - `pxt.json` — MakeCode project manifest and pinned extension dependencies.
+- `shims.d.ts` — root-level C++ shim declaration namespace for the native audio package.
 
 The four application source files are kept as separate files but compile into one MakeCode TypeScript project scope. Do not add import/export statements to the Games engine.
 
@@ -99,3 +100,6 @@ The GitHub Actions workflow runs `python tests/check_os_structure.py` for pushes
 ### Native audio source layout
 
 The Music audio shim and `polyphonic.cpp` are included directly in the root `pxt.json` file list. The original standalone extension manifest is retained under `extensions/microbit-polyphonic-audio/` for provenance and independent packaging. This avoids a nested local-package lookup in the project builder.
+
+
+The root `shims.d.ts` file is included in the MakeCode manifest because the native audio C++ implementation is compiled as part of the root project.

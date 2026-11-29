@@ -15,6 +15,7 @@
     "microbit-Music.ts",
     "music.ts",
     "extensions/microbit-polyphonic-audio/main.ts",
-    "extensions/microbit-polyphonic-audio/polyphonic.cpp"
+    "extensions/microbit-polyphonic-audio/polyphonic.cpp",
+    "shims.d.ts"
   ]
 }

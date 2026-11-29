@@ -49,6 +49,7 @@ def main() -> None:
         "microbit-Sensors.ts",
         "microbit-Music.ts",
         "music.ts",
+        "shims.d.ts",
         "extensions/microbit-polyphonic-audio/main.ts",
         "extensions/microbit-polyphonic-audio/polyphonic.cpp",
     }
@@ -68,6 +69,7 @@ def main() -> None:
     )
 
     sources = {path: read(path) for path in expected_files}
+    require("declare namespace microbitPolyAudio" in read("shims.d.ts"), "Root audio shim declaration file is missing")
     main_source = sources["main.ts"]
 
     # Exactly one foreground scheduler owns application updates.
