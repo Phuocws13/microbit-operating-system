@@ -1,0 +1,25 @@
+name: MakeCode micro:bit build
+
+on:
+  push:
+    branches:
+      - main
+      - "os/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  makecode-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install MakeCode command-line builder
+        run: npm install --global makecode@1.3.6
+      - name: Build the micro:bit project
+        run: mkc build
