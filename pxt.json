@@ -5,7 +5,8 @@
     "core": "*",
     "bluetooth": "*",
     "microbit-pxt-flashstorage": "github:bsiever/microbit-pxt-flashstorage#v0.1.4",
-    "power": "github:microbit-foundation/pxt-microbit-v2-power#v0.2.7"
+    "power": "github:microbit-foundation/pxt-microbit-v2-power#v0.2.7",
+    "microphone": "*"
   },
   "files": [
     "main.ts",
