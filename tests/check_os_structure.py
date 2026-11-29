@@ -49,12 +49,15 @@ def main() -> None:
         "microbit-Sensors.ts",
         "microbit-Music.ts",
         "music.ts",
+        "extensions/microbit-polyphonic-audio/main.ts",
+        "extensions/microbit-polyphonic-audio/polyphonic.cpp",
     }
     require(set(manifest.get("files", [])) == expected_files, "MakeCode source file list is incomplete or contains extras")
 
     dependencies = manifest.get("dependencies", {})
-    for name in ("bluetooth", "microbit-pxt-flashstorage", "power", "microbit-polyphonic-audio"):
+    for name in ("bluetooth", "microbit-pxt-flashstorage", "power"):
         require(name in dependencies, f"Missing MakeCode dependency: {name}")
+    require("microbit-polyphonic-audio" not in dependencies, "Audio shim should compile as root-project files")
     require(
         dependencies["microbit-pxt-flashstorage"].endswith("#v0.1.4"),
         "Flash Storage dependency must remain pinned to v0.1.4",
@@ -117,10 +120,13 @@ def main() -> None:
     require("if (!musicAppActive) return" in music and "musicUpdateVolumeRamp(now)" in music, "Music must stop its update tick after an exit gesture")
     require(not re.search(r"^\s*musicAppStart\(\);\s*$", music, re.M), "Music standalone startup must be disabled in the OS")
 
-    # These resources are required for the Music app to build.
-    read("extensions/microbit-polyphonic-audio/pxt.json")
-    read("extensions/microbit-polyphonic-audio/main.ts")
-    read("extensions/microbit-polyphonic-audio/polyphonic.cpp")
+    # Preserve the vendored extension manifest while compiling the shim and
+    # native implementation directly as root project files.
+    audio_manifest = json.loads(read("extensions/microbit-polyphonic-audio/pxt.json"))
+    require("main.ts" in audio_manifest.get("files", []), "Audio extension manifest is missing its TypeScript shim")
+    require("polyphonic.cpp" in audio_manifest.get("files", []), "Audio extension manifest is missing its native source")
+    require("extensions/microbit-polyphonic-audio/main.ts" in manifest["files"], "Audio shim is absent from root project files")
+    require("extensions/microbit-polyphonic-audio/polyphonic.cpp" in manifest["files"], "Audio C++ source is absent from root project files")
 
     # All root TypeScript files share one PXT scope. Top-level names must be unique.
     declared: dict[str, str] = {}

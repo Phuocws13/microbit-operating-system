@@ -10,7 +10,7 @@ A MakeCode TypeScript operating environment for the BBC micro:bit V2. The projec
 - `microbit-Sensors.ts` — accelerometer, compass, temperature and microphone explorer.
 - `microbit-Music.ts` — Smart Chord Player V3.10.1 monophonic player, adapted to the OS scheduler.
 - `music.ts` — canonical generated song library from the Music application's V3.10.1 MakeCode project.
-- `extensions/microbit-polyphonic-audio/` — local native audio mixer extension used by Music.
+- `extensions/microbit-polyphonic-audio/` — vendored Music native audio source; its shim and C++ implementation are listed directly in the root project manifest.
 - `pxt.json` — MakeCode project manifest and pinned extension dependencies.
 
 The four application source files are kept as separate files but compile into one MakeCode TypeScript project scope. Do not add import/export statements to the Games engine.
@@ -66,7 +66,7 @@ The MakeCode manifest references:
 - Bluetooth UART support for Clock.
 - Flash Storage `v0.1.4` from `bsiever/microbit-pxt-flashstorage`.
 - Power management `v0.2.7` from `microbit-foundation/pxt-microbit-v2-power`.
-- The vendored `microbit-polyphonic-audio` native extension from the Music V3.10.1 repository.
+- The vendored `microbit-polyphonic-audio` TypeScript shim and native C++ implementation from the Music V3.10.1 repository. Both are root-project source files in `pxt.json`.
 
 The audio extension targets the micro:bit and its native C++ code must be built by the MakeCode/PXT toolchain. Do not replace it with the standard multi-voice Music API or change Music to a polyphonic architecture.
 
@@ -94,3 +94,8 @@ These checks validate project structure and integration invariants. They do not 
 ## Automated source checks
 
 The GitHub Actions workflow runs `python tests/check_os_structure.py` for pushes to this development branch and pull requests targeting `main`. It checks integration structure and invariants; it is not a PXT compile or hardware test.
+
+
+### Native audio source layout
+
+The Music audio shim and `polyphonic.cpp` are included directly in the root `pxt.json` file list. The original standalone extension manifest is retained under `extensions/microbit-polyphonic-audio/` for provenance and independent packaging. This avoids a nested local-package lookup in the project builder.

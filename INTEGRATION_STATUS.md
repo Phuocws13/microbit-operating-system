@@ -42,3 +42,10 @@
 - Made Music return immediately from its scheduler tick after an exit gesture has stopped audio.
 - Hoisted the OS menu marker coordinates out of the renderer to avoid allocating a new array on every menu redraw.
 - Added regression assertions for the Games display-transition race and Music's post-exit scheduler behavior.
+
+
+## MakeCode build packaging correction
+
+- The first automated MakeCode build resolved the pinned Flash Storage and Power packages, then failed because the nested local audio package was not materialized by the project builder.
+- The root MakeCode manifest now lists the Music audio TypeScript shim and native C++ implementation directly as root-project source files. The original extension manifest is retained for provenance; the redundant local-package dependency is removed.
+- The MakeCode build workflow must be rerun to verify TypeScript and native audio compilation.
