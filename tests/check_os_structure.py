@@ -96,6 +96,8 @@ def main() -> None:
 
     games = sources["microbit-Games.ts"]
     require("let ENTITY_POOL_CAPACITY = 20" in games, "Games entity pool capacity changed unexpectedly")
+    require("_gamesExitPending = true" in games, "Games app exit must be deferred until the engine tick completes")
+    require("if (_gamesExitPending)" in games, "Games deferred exit is not finalized after engineTick")
     require("let INPUT_CHORD_GRACE_MS = 60" in games, "Games chord grace tuning changed unexpectedly")
     require("let INPUT_CHORD_SUPPRESSION_MS = 60" in games, "Games chord suppression tuning changed unexpectedly")
 
@@ -112,6 +114,7 @@ def main() -> None:
     require("MUSIC_AUDIO_ACTIVE_VOICES === 1" in music, "Music must remain monophonic")
     require(music.count("microbitPolyAudio.init(MUSIC_AUDIO_VOICE_COUNT)") == 1, "Music native voice should be initialized once")
     require("music.setBuiltInSpeakerEnabled(false)" in music, "Music must turn off the speaker on exit")
+    require("if (!musicAppActive) return" in music and "musicUpdateVolumeRamp(now)" in music, "Music must stop its update tick after an exit gesture")
     require(not re.search(r"^\s*musicAppStart\(\);\s*$", music, re.M), "Music standalone startup must be disabled in the OS")
 
     # These resources are required for the Music app to build.

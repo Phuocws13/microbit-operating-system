@@ -14,6 +14,7 @@ const OS_APP_CLOCK = 1
 const OS_APP_SENSORS = 2
 const OS_APP_MUSIC = 3
 const OS_MENU_APP_COUNT = 4
+const OS_MENU_MARKER_X: number[] = [0, 1, 3, 4]
 
 const OS_TICK_MS = 20
 const OS_LONG_PRESS_MS = 850
@@ -84,9 +85,8 @@ function osRenderMenu(): void {
             led.plotBrightness(pixel % 5, Math.idiv(pixel, 5), 115)
         }
     }
-    const markerX: number[] = [0, 1, 3, 4]
     for (let i = 0; i < OS_MENU_APP_COUNT; i++) {
-        led.plotBrightness(markerX[i], 4, i == osSelectedApplication ? 145 : 22)
+        led.plotBrightness(OS_MENU_MARKER_X[i], 4, i == osSelectedApplication ? 145 : 22)
     }
 }
 

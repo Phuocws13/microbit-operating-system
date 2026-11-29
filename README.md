@@ -89,3 +89,8 @@ python tests/check_os_structure.py
 These checks validate project structure and integration invariants. They do not replace a hosted MakeCode/PXT native C++ build, firmware flashing, or physical testing on a BBC micro:bit V2.
 
 **Hardware validation is still outstanding:** verify boot/menu input timing, repeated app entry/exit, BLE time synchronization, flash checkpoint behavior, Music audio and LED timing, idle-current behavior and wake-from-sleep on the actual device.
+
+
+## Automated source checks
+
+The GitHub Actions workflow runs `python tests/check_os_structure.py` for pushes to this development branch and pull requests targeting `main`. It checks integration structure and invariants; it is not a PXT compile or hardware test.

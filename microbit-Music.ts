@@ -1679,6 +1679,7 @@ function musicAppStart(): void {
 function musicAppUpdate(now: number): void {
     if (!musicAppActive) return
     musicHandleInput(now)
+    if (!musicAppActive) return
     musicUpdateVolumeRamp(now)
     musicUpdatePlayback(now)
     if (musicAppActive && musicElapsed(now, musicLastRenderAt) >= MUSIC_RENDER_INTERVAL_MS) {

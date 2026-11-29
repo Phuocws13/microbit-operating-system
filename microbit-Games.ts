@@ -128,6 +128,7 @@ let _gamesAppActive = false
 let _gamesInputRequireRelease = true
 let _gamesExitHandler: () => void = function () { }
 let _gamesExitHandlerRegistered = false
+let _gamesExitPending = false
 let _inputChordStartedAt = 0
 let _inputChordLongHandled = false
 let INPUT_APP_EXIT_LONG_MS = 900
@@ -2174,9 +2175,9 @@ function inputUpdateChordLock(now: number) {
             ) {
                 _inputChordLongHandled = true
                 if (_gamesExitHandlerRegistered) {
-                    const handler: () => void = _gamesExitHandler
-                    gamesAppStop()
-                    handler()
+                    // Defer shutdown until engineTick() completes so the OS
+                    // menu is the final renderer for this transition.
+                    _gamesExitPending = true
                     return
                 }
             }
@@ -2280,6 +2281,7 @@ function gamesAppStart() {
     _inputSingleCommittedDuringHold = false
     _inputPolledChordEventPending = false
     _inputChordLongHandled = false
+    _gamesExitPending = false
     _gamesInputRequireRelease = true
     _inputPreviousA = input.buttonIsPressed(Button.A)
     _inputPreviousB = input.buttonIsPressed(Button.B)
@@ -2289,12 +2291,21 @@ function gamesAppStart() {
 }
 
 function gamesAppUpdate(now: number) {
-    if (_gamesAppActive) engineTick(now)
+    if (!_gamesAppActive) return
+    engineTick(now)
+
+    if (_gamesExitPending) {
+        _gamesExitPending = false
+        const handler: () => void = _gamesExitHandler
+        gamesAppStop()
+        if (_gamesExitHandlerRegistered) handler()
+    }
 }
 
 function gamesAppStop() {
     if (!_gamesAppActive) return
     _gamesAppActive = false
+    _gamesExitPending = false
     inputClearPending()
     if (_engineScreen == ENGINE_SCREEN_RUNNING) engineReturnToMenu()
     entityPoolClear()

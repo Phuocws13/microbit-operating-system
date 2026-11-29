@@ -34,3 +34,11 @@
 2. Import the branch as a MakeCode project and run its TypeScript/PXT check.
 3. Complete the hosted native C++ build for the audio extension.
 4. Flash and test boot, menu, app lifecycle, BLE, sensors, Music, power wait and wake on the actual micro:bit V2.
+
+
+## Follow-up refinement
+
+- Deferred Games application shutdown until after the current game-engine tick completes. This prevents the engine renderer from overwriting the OS menu during an app-exit transition.
+- Made Music return immediately from its scheduler tick after an exit gesture has stopped audio.
+- Hoisted the OS menu marker coordinates out of the renderer to avoid allocating a new array on every menu redraw.
+- Added regression assertions for the Games display-transition race and Music's post-exit scheduler behavior.
