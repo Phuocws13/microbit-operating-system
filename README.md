@@ -64,12 +64,13 @@ There are exactly four menu entries: Games, Clock, Sensors and Music. The touch-
 The MakeCode manifest references:
 
 - Core MakeCode micro:bit APIs.
+- The explicit `microphone` package for the Sensors microphone meter.
 - Bluetooth UART support for Clock.
 - Flash Storage `v0.1.4` from `bsiever/microbit-pxt-flashstorage`.
 - Power management `v0.2.7` from `microbit-foundation/pxt-microbit-v2-power`.
 - The vendored `microbit-polyphonic-audio` TypeScript shim and native C++ implementation from the Music V3.10.1 repository. Both are root-project source files in `pxt.json`.
 
-The audio extension targets the micro:bit and its native C++ code must be built by the MakeCode/PXT toolchain. Do not replace it with the standard multi-voice Music API or change Music to a polyphonic architecture.
+The audio backend and power-management runtime target the BBC micro:bit V2. CI selects the `mbcodal` build variant explicitly; the V1 DAL variant is not a valid target for this OS or its native audio backend. The C++ code must be built by the MakeCode/PXT toolchain. Do not replace it with the standard multi-voice Music API or change Music to a polyphonic architecture.
 
 ## Power and timing notes
 
