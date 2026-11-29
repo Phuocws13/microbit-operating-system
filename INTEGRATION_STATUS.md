@@ -25,6 +25,8 @@
 - Clock has no battery-backed RTC. The flash value is only a holdover checkpoint.
 - Exact Clock time catch-up across Power-extension wait mode needs physical verification.
 - The micro:bit V2 Power extension is pinned at v0.2.7; low-power entry and wake must be confirmed on the physical board.
+- CI is restricted to the `mbcodal` variant because the OS and native audio backend use V2 CODAL-only interfaces; the V1 DAL build is intentionally excluded.
+- The Sensors `microphone` package is declared explicitly to avoid relying on MakeCode's automatic migration.
 - The Music native C++ extension has not yet been compiled by the hosted MakeCode/PXT toolchain.
 - No firmware flash or physical micro:bit V2 test has been performed as part of this change.
 
