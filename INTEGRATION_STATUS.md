@@ -109,3 +109,10 @@ The root `shims.d.ts` and `enums.d.ts` files are included in the MakeCode manife
 ### Native audio shim namespaces
 
 The public TypeScript API remains in the `microbitPolyAudio` namespace. The C++ implementation uses the distinct internal namespace `microbitPolyAudioNative`, and the TypeScript `//% shim=` annotations map each public function to its matching native function. PXT generates ambient declarations from the native namespace; keeping the namespaces distinct prevents TypeScript overload-signature collisions.
+
+## Latest CI verification — November 30, 2026
+
+- Source-integrity checks passed on commit `628714821b5ff702a9e06d4dac158bb9765e7cd5`: [run 46413176689](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46413176689).
+- MakeCode V2 CODAL build and artifact upload passed on the same commit: [run 46413176751](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46413176751).
+- Firmware artifact: `microbit-v2-os-628714821b5ff702a9e06d4dac158bb9765e7cd5`, 457,115 bytes, retained until December 30, 2026.
+- The validated V2 source still requires physical-board acceptance testing; no flash or hardware test is claimed.
