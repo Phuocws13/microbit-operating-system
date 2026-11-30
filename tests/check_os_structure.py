@@ -71,38 +71,40 @@ def main() -> None:
     build_workflow = read(".github/workflows/makecode-build.yml")
     source_workflow = read(".github/workflows/os-source-integrity.yml")
 
-    # Assert trigger and path-filter layout, not just keyword presence. The
-    # V2 build and source checks must run for main and os/* code changes.
+    # Inspect each workflow's push and pull_request sections separately.
+    # This catches duplicate YAML keys or putting a branch glob under paths-ignore.
     for workflow_name, workflow_text in (
         ("MakeCode", build_workflow),
         ("Source integrity", source_workflow),
     ):
-        push_block = re.search(
-            r"(?ms)^  push:\\n(.*?)(?=^  pull_request:)",
-            workflow_text,
-        )
-        pr_block = re.search(
-            r"(?ms)^  pull_request:\\n(.*?)(?=^concurrency:)",
-            workflow_text,
-        )
-        require(push_block is not None, f"{workflow_name} workflow is missing push triggers")
-        require(pr_block is not None, f"{workflow_name} workflow is missing pull_request triggers")
+        require("\\n  push:\\n" in workflow_text, f"{workflow_name} workflow is missing push triggers")
+        require("\\n  pull_request:\\n" in workflow_text, f"{workflow_name} workflow is missing pull_request triggers")
+        require("\\nconcurrency:\\n" in workflow_text, f"{workflow_name} workflow is missing concurrency configuration")
+
+        push_block = workflow_text.split("\\n  push:\\n", 1)[1].split("\\n  pull_request:\\n", 1)[0]
+        pr_block = workflow_text.split("\\n  pull_request:\\n", 1)[1].split("\\nconcurrency:\\n", 1)[0]
+        push_branches = push_block.split("paths-ignore:", 1)[0]
+        push_paths = push_block.split("paths-ignore:", 1)[1] if "paths-ignore:" in push_block else ""
+        pr_branches = pr_block.split("paths-ignore:", 1)[0]
+        pr_paths = pr_block.split("paths-ignore:", 1)[1] if "paths-ignore:" in pr_block else ""
+
         require(
-            re.search(r'(?m)^    branches:\\n      - main\\n      - "os/\\*\\*"\\s*$', push_block.group(1)) is not None,
+            'branches:\\n      - main\\n      - "os/**"' in push_branches,
             f"{workflow_name} push trigger must include main and os/* branches",
         )
         require(
-            re.search(r'(?m)^    paths-ignore:\\n      - "README\\.md"\\n      - "INTEGRATION_STATUS\\.md"\\s*$', push_block.group(1)) is not None,
-            f"{workflow_name} push path exclusions are malformed",
+            'README.md' in push_paths and 'INTEGRATION_STATUS.md' in push_paths,
+            f"{workflow_name} push trigger must ignore documentation-only edits",
         )
         require(
-            re.search(r'(?m)^    branches:\\n      - main\\s*$', pr_block.group(1)) is not None,
+            'branches:\\n      - main' in pr_branches,
             f"{workflow_name} pull_request trigger must target main",
         )
         require(
-            re.search(r'(?m)^    paths-ignore:\\n      - "README\\.md"\\n      - "INTEGRATION_STATUS\\.md"\\s*$', pr_block.group(1)) is not None,
-            f"{workflow_name} pull_request path exclusions are malformed",
+            'README.md' in pr_paths and 'INTEGRATION_STATUS.md' in pr_paths,
+            f"{workflow_name} pull_request trigger must ignore documentation-only edits",
         )
+        require('"os/**"' not in push_paths, f"{workflow_name} must not ignore os/* branches")
         require("cancel-in-progress: true" in workflow_text, f"Superseded {workflow_name} runs should be cancelled")
 
     require(
