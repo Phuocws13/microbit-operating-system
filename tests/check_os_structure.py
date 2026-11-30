@@ -69,12 +69,46 @@ def main() -> None:
     )
 
     build_workflow = read(".github/workflows/makecode-build.yml")
+    source_workflow = read(".github/workflows/os-source-integrity.yml")
+
+    # Assert trigger and path-filter layout, not just keyword presence. The
+    # V2 build and source checks must run for main and os/* code changes.
+    for workflow_name, workflow_text in (
+        ("MakeCode", build_workflow),
+        ("Source integrity", source_workflow),
+    ):
+        push_block = re.search(
+            r"(?ms)^  push:\\n(.*?)(?=^  pull_request:)",
+            workflow_text,
+        )
+        pr_block = re.search(
+            r"(?ms)^  pull_request:\\n(.*?)(?=^concurrency:)",
+            workflow_text,
+        )
+        require(push_block is not None, f"{workflow_name} workflow is missing push triggers")
+        require(pr_block is not None, f"{workflow_name} workflow is missing pull_request triggers")
+        require(
+            re.search(r'(?m)^    branches:\\n      - main\\n      - "os/\\*\\*"\\s*$', push_block.group(1)) is not None,
+            f"{workflow_name} push trigger must include main and os/* branches",
+        )
+        require(
+            re.search(r'(?m)^    paths-ignore:\\n      - "README\\.md"\\n      - "INTEGRATION_STATUS\\.md"\\s*$', push_block.group(1)) is not None,
+            f"{workflow_name} push path exclusions are malformed",
+        )
+        require(
+            re.search(r'(?m)^    branches:\\n      - main\\s*$', pr_block.group(1)) is not None,
+            f"{workflow_name} pull_request trigger must target main",
+        )
+        require(
+            re.search(r'(?m)^    paths-ignore:\\n      - "README\\.md"\\n      - "INTEGRATION_STATUS\\.md"\\s*$', pr_block.group(1)) is not None,
+            f"{workflow_name} pull_request path exclusions are malformed",
+        )
+        require("cancel-in-progress: true" in workflow_text, f"Superseded {workflow_name} runs should be cancelled")
+
     require(
         "PXT_COMPILE_SWITCHES: csv---mbcodal" in build_workflow,
         "The V2-only OS must compile the CODAL variant, not the V1 DAL variant",
     )
-    require("cancel-in-progress: true" in build_workflow, "Superseded MakeCode builds should be cancelled")
-    require('"README.md"' in build_workflow and '"INTEGRATION_STATUS.md"' in build_workflow, "Documentation-only edits should not trigger native builds")
     require("Upload BBC micro:bit V2 firmware" in build_workflow, "V2 firmware artifact upload is missing")
     require("built/mbcodal-binary.hex" in build_workflow, "The artifact must be the V2 CODAL binary")
     require("microbit-polyphonic-audio" not in dependencies, "Audio shim should compile as root-project files")
