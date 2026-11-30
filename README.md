@@ -90,7 +90,7 @@ python tests/check_os_structure.py
 
 These checks validate project structure and integration invariants. They do not replace a hosted MakeCode/PXT native C++ build, firmware flashing, or physical testing on a BBC micro:bit V2.
 
-**Hardware validation is still outstanding:** verify boot/menu input timing, repeated app entry/exit, BLE time synchronization, flash checkpoint behavior, Music audio and LED timing, idle-current behavior and wake-from-sleep on the actual device.
+After a successful MakeCode build, the workflow uploads `built/mbcodal-binary.hex` as the `microbit-v2-os-<commit>` artifact. **Hardware validation is still outstanding:** verify boot/menu input timing, repeated app entry/exit, BLE time synchronization, flash checkpoint behavior, Music audio and LED timing, idle-current behavior and wake-from-sleep on the actual device.
 
 
 ## Automated source checks
@@ -103,8 +103,7 @@ The GitHub Actions workflow runs `python tests/check_os_structure.py` for pushes
 The Music audio shim and `polyphonic.cpp` are included directly in the root `pxt.json` file list. The original standalone extension manifest is retained under `extensions/microbit-polyphonic-audio/` for provenance and independent packaging. This avoids a nested local-package lookup in the project builder.
 
 
-The root `shims.d.ts` file is included in the MakeCode manifest because the native audio C++ implementation is compiled as part of the root project.
-The audio backend uses numeric arguments and declares no extension-specific C++ enum, so the root `enums.d.ts` currently contains only the standard auto-generated marker.
+The root `shims.d.ts` and `enums.d.ts` files are included in the MakeCode manifest but remain empty in source control. MakeCode generates the native declarations during compilation; hand-written declarations in these files can conflict with generated shim signatures.
 
 
 ### Native audio shim namespaces
