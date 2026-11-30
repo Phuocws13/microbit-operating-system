@@ -263,7 +263,9 @@ basic.forever(function (): void {
     if (!osInitialized) osInitialize()
 
     const now = input.runningTime()
-    clockSystemUpdate(now)
+    const allowClockStorageWrites =
+        !(osState == OS_STATE_APP && osCurrentApplication == OS_APP_MUSIC)
+    clockSystemUpdate(now, allowClockStorageWrites)
 
     if (osState == OS_STATE_BOOT_WAIT) osUpdateBootWait(now)
     else if (osState == OS_STATE_MENU) osUpdateMenu(now)
