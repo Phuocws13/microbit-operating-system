@@ -122,6 +122,7 @@ function osLaunchApplication(index: number): void {
 }
 
 function osEnterSleep(): void {
+    clockSystemSetAwake(false)
     osState = OS_STATE_SLEEP
     osSleepChordStartedAt = -1
     osMenuMode = OS_MENU_WAIT_RELEASE
@@ -151,6 +152,7 @@ function osUpdateSleep(now: number): void {
         if (osSleepChordStartedAt < 0) osSleepChordStartedAt = now
         else if (osElapsed(now, osSleepChordStartedAt) >= OS_LONG_PRESS_MS) {
             osSleepChordStartedAt = -1
+            clockSystemSetAwake(true)
             osState = OS_STATE_MENU
             osMenuMode = OS_MENU_WAIT_RELEASE
             osRenderMenu()
