@@ -84,8 +84,8 @@ def main() -> None:
     )
 
     sources = {path: read(path) for path in expected_files}
-    require("declare namespace microbitPolyAudio" in read("shims.d.ts"), "Root audio shim declaration file is missing")
-    require(read("enums.d.ts").strip() != "", "Root C++ enum declaration file is missing")
+    require(read("shims.d.ts").strip() == "", "Generated shims.d.ts must remain empty in source control")
+    require(read("enums.d.ts").strip() == "", "Generated enums.d.ts must remain empty in source control")
     main_source = sources["main.ts"]
 
     # Exactly one foreground scheduler owns application updates.
