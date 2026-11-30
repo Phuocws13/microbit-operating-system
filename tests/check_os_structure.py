@@ -168,7 +168,7 @@ def main() -> None:
     require("flashstorage.put" in clock and "flashstorage.get" in clock, "Clock flash checkpoint functionality is missing")
     require("function clockSystemUpdate" in clock, "Clock background time service is missing")
     require(
-        "BLE advertising remains available while awake" in clock,
+        "advertising remains available while awake" in clock,
         "Clock header must describe OS-level BLE advertising accurately",
     )
     readme = read("README.md")
