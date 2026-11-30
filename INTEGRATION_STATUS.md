@@ -56,11 +56,11 @@
 ## Root shim declaration
 
 - The MakeCode compiler's next validation pass requested a root-level `shims.d.ts` because the native C++ source is compiled in the main project.
-- Added a minimal namespace declaration file and listed it in the root project manifest.
+- Added the required root metadata file to the manifest; it must remain empty so MakeCode can generate native shim declarations without ambient/non-ambient conflicts.
 - The source-integrity regression test now requires this file; the subsequent MakeCode build remains the authority for whether this package layout is valid.
 
 
 ## Companion C++ enum metadata
 
 - The subsequent MakeCode pass requested `enums.d.ts` after accepting the root `shims.d.ts`.
-- Added the companion file and manifest entry. The current audio C++ API defines no custom enums, so the file contains only the standard auto-generated marker.
+- Added the companion file and manifest entry. Both root generated metadata files are intentionally empty in source control and populated by the MakeCode build when required.
