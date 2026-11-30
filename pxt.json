@@ -19,5 +19,8 @@
     "extensions/microbit-polyphonic-audio/polyphonic.cpp",
     "shims.d.ts",
     "enums.d.ts"
+  ],
+  "disablesVariants": [
+    "mbdal"
   ]
 }
