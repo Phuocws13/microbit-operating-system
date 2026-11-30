@@ -1,78 +1,111 @@
-# Integration status
+# BBC micro:bit V2 — Four-Application Operating System
 
-## Branch
+A MakeCode TypeScript operating environment for the BBC micro:bit V2. The project integrates exactly four applications—Games, Clock, Sensors and Music—under one scheduler and a shared startup, menu, input and power lifecycle.
 
-`os/four-app-kernel` — integration work based on the OS repository's four standalone application sources.
+## Project files
 
-## Completed in this integration pass
+- `main.ts` — boot animation, four-entry menu, application manager, idle/sleep handling and the sole OS scheduler.
+- `microbit-Games.ts` — V14.1 game engine and built-in mini-games, adapted to the OS lifecycle.
+- `microbit-Clock.ts` — software clock, BLE UART synchronization and flash checkpoint service.
+- `microbit-Sensors.ts` — accelerometer, compass, temperature and microphone explorer.
+- `microbit-Music.ts` — Smart Chord Player V3.10.1 monophonic player, adapted to the OS scheduler.
+- `music.ts` — canonical generated song library from the Music application's V3.10.1 MakeCode project.
+- `extensions/microbit-polyphonic-audio/` — vendored Music native audio source; its shim and C++ implementation are listed directly in the root project manifest.
+- `pxt.json` — MakeCode project manifest and pinned extension dependencies.
+- `shims.d.ts` and `enums.d.ts` — empty, generated-metadata placeholders required by the MakeCode native-source build. Do not add hand-written declarations to these files.
 
-- Added the single OS scheduler and four-entry menu.
-- Added the short boot animation and A+B startup gate.
-- Added menu navigation and long-A+B application launch.
-- Added short-A+B menu idle and long-A+B wake using the micro:bit V2 Power extension.
-- Added lifecycle entry/update/stop functions to all four apps.
-- Removed all four app-owned `basic.forever` loops so the OS owns foreground scheduling.
-- Kept Clock's timekeeping/checkpoint logic running as an OS service while another app is foregrounded.
-- Kept the canonical Music V3.10.1 source and added its separately maintained song library and native extension.
-- Limited native Music voice initialization to one app-lifetime allocation and shut off speaker output when Music exits.
-- Changed Sensors' two microphone-buffer resets to in-place element resets.
-- Added source-structure checks and a GitHub Actions workflow.
+The four application source files are kept as separate files but compile into one MakeCode TypeScript project scope. Do not add import/export statements to the Games engine.
 
-## Important constraints and pending verification
+## Startup and menu controls
 
-- Games, Clock, Sensors and Music remain the only user-facing applications.
-- The source changes preserve the existing Games engine configuration, sensor feature set, Clock BLE protocol and Music monophonic engine.
-- Clock has no battery-backed RTC. The flash value is only a holdover checkpoint.
-- Exact Clock time catch-up across Power-extension wait mode needs physical verification.
-- The micro:bit V2 Power extension is pinned at v0.2.7; low-power entry and wake must be confirmed on the physical board.
-- CI is restricted to the `mbcodal` variant because the OS and native audio backend use V2 CODAL-only interfaces; the V1 DAL build is intentionally excluded.
-- The Sensors `microphone` package is declared explicitly to avoid relying on MakeCode's automatic migration.
-- The Music native C++ extension compiled successfully in the hosted MakeCode/PXT V2 build on commit `5f24306b44d1e89904ccf1dc0d228c802c394e61`.
-- No firmware flash or physical micro:bit V2 test has been performed as part of this change.
+1. Power on: a short Roblox Studio-inspired 5×5 boot animation plays, with the centre LED blinking.
+2. Startup gate: hold A+B for approximately 850 ms to open the main menu.
+3. Menu: tap A for the previous application and B for the next application.
+4. Launch: hold A+B for approximately 850 ms.
+5. Main-menu idle: a short A+B press enters the low-power wait state.
+6. Wake: press and hold A+B for approximately 850 ms. A or B can wake the processor, but a single-button press does not leave the idle state.
 
-## Required next validation
+There are exactly four menu entries: Games, Clock, Sensors and Music. The touch-sensitive logo is not used.
 
-1. Flash the generated `mbcodal-binary.hex` on the actual micro:bit V2.
-2. Test boot/menu input timing and repeated application entry/exit.
-3. Test Clock BLE synchronization, flash checkpoint behavior, and timekeeping across low-power wait.
-4. Test Sensors sampling, Music playback/visualizer timing, and speaker shutdown/re-entry.
-5. Measure idle current and verify button-based wake behavior on the physical board.
+## Application controls
+
+### Games
+
+- A/B navigate the existing mini-game selector and game-specific actions.
+- Short A+B keeps its original game action (select/start in the mini-game menu, game action during gameplay, return from results).
+- Long A+B exits Games only while its mini-game selector is displayed.
+- The original 20 ms engine cadence, entity pool and chord-detection tuning are retained.
+
+### Clock
+
+- A displays the time; B displays the date.
+- Long A+B is reserved for the existing Bluetooth UART synchronization toggle.
+- Short A+B exits Clock.
+- Clock timekeeping and flash-checkpoint service are updated by the OS even while another application is foregrounded.
+- Leaving Clock disables its advertising mode and saves a dirty checkpoint.
+
+### Sensors
+
+- A/B navigate the sensor selector.
+- Long A+B opens the selected sensor.
+- Short A+B on a sensor page returns to the sensor selector; short A+B on that selector exits Sensors.
+- Compass-specific long-press actions remain in place.
+
+### Music
+
+- Uses the canonical Smart Chord Player V3.10.1 and its single native synthesizer voice.
+- Song selection, note scheduling, volume control, playback speed, rests and visualizer behavior remain in the application.
+- Short A+B in the song selector exits Music; short A+B in the visualizer returns to the selector.
+- Long A+B confirms a selected song or pauses/resumes playback according to the current screen.
+- Music is updated by the OS at its dedicated 4 ms scheduler interval. The audio voice is initialized once, not allocated again on every app entry; speaker output is disabled on exit.
+
+## Extensions and dependencies
+
+The MakeCode manifest references:
+
+- Core MakeCode micro:bit APIs.
+- The explicit `microphone` package for the Sensors microphone meter.
+- Bluetooth UART support for Clock.
+- Flash Storage `v0.1.4` from `bsiever/microbit-pxt-flashstorage`.
+- Power management `v0.2.7` from `microbit-foundation/pxt-microbit-v2-power`.
+- The vendored `microbit-polyphonic-audio` TypeScript shim and native C++ implementation from the Music V3.10.1 repository. Both are root-project source files in `pxt.json`.
+
+The audio backend and power-management runtime target the BBC micro:bit V2. CI selects the `mbcodal` build variant explicitly; the V1 DAL variant is not a valid target for this OS or its native audio backend. The C++ code must be built by the MakeCode/PXT toolchain. Do not replace it with the standard multi-voice Music API or change Music to a polyphonic architecture.
+
+## Power and timing notes
+
+- The OS uses a 20 ms scheduler cadence for the menu and non-Music applications, and the existing 4 ms Music playback cadence while Music is active.
+- Inactive application update loops have been removed. Bluetooth callbacks and the Clock timekeeping service are retained as system-level services.
+- The idle state uses the micro:bit V2 Power extension's wait-mode low-power request, with buttons A and B configured as wake sources.
+- The Clock has no battery-backed RTC. Its flash checkpoint is a holdover timestamp, not an accurate current time after power loss. Real-world time still needs to be synchronized from its host.
+- Elapsed-time catch-up after low-power wait uses the MakeCode running-time counter; exact clock continuity and wake behavior must be verified on the physical board.
+
+## Validation
+
+Run the repository's source-structure checks with:
+
+```sh
+python tests/check_os_structure.py
+```
+
+These checks validate project structure and integration invariants. The hosted MakeCode V2 workflow separately compiles the project and uploads `built/mbcodal-binary.hex` as a downloadable artifact. Neither CI workflow replaces physical testing on a BBC micro:bit V2.
+
+After a successful MakeCode build, the workflow uploads `built/mbcodal-binary.hex` as the `microbit-v2-os-<commit>` artifact. **Hardware validation is still outstanding:** verify boot/menu input timing, repeated app entry/exit, BLE time synchronization, flash checkpoint behavior, Music audio and LED timing, idle-current behavior and wake-from-sleep on the actual device.
 
 
-## Follow-up refinement
+## Automated source checks
 
-- Deferred Games application shutdown until after the current game-engine tick completes. This prevents the engine renderer from overwriting the OS menu during an app-exit transition.
-- Made Music return immediately from its scheduler tick after an exit gesture has stopped audio.
-- Hoisted the OS menu marker coordinates out of the renderer to avoid allocating a new array on every menu redraw.
-- Added regression assertions for the Games display-transition race and Music's post-exit scheduler behavior.
+The GitHub Actions workflow runs `python tests/check_os_structure.py` for pushes to this development branch and pull requests targeting `main`. It checks integration structure and invariants; it is not a PXT compile or hardware test.
 
 
-## MakeCode build packaging correction
+### Native audio source layout
 
-- The first automated MakeCode build resolved the pinned Flash Storage and Power packages, then failed because the nested local audio package was not materialized by the project builder.
-- The root MakeCode manifest now lists the Music audio TypeScript shim and native C++ implementation directly as root-project source files. The original extension manifest is retained for provenance; the redundant local-package dependency is removed.
-- The MakeCode V2 build now passes TypeScript and native C++ compilation; the V2 CODAL firmware artifact is uploaded by the workflow.
+The Music audio shim and `polyphonic.cpp` are included directly in the root `pxt.json` file list. The original standalone extension manifest is retained under `extensions/microbit-polyphonic-audio/` for provenance and independent packaging. This avoids a nested local-package lookup in the project builder.
 
 
-## Root shim declaration
-
-- The MakeCode compiler's next validation pass requested a root-level `shims.d.ts` because the native C++ source is compiled in the main project.
-- Added both root generated-metadata files to the manifest. They remain empty in source control so MakeCode can generate declarations without ambient/non-ambient conflicts.
-- The successful MakeCode V2 build validates this packaging approach.
+The root `shims.d.ts` and `enums.d.ts` files are included in the MakeCode manifest but remain empty in source control. MakeCode generates the native declarations during compilation; hand-written declarations in these files can conflict with generated shim signatures.
 
 
-## Companion C++ enum metadata
+### Native audio shim namespaces
 
-- The subsequent MakeCode pass requested `enums.d.ts` after accepting the root `shims.d.ts`.
-- Added the companion file and manifest entry. Both root generated metadata files are intentionally empty in source control and populated by the MakeCode build when required.
-
-
-## Native shim namespace correction
-
-- The V2 native C++ build reached firmware-hex generation, but TypeScript compilation then reported TS2384 overload-signature conflicts in generated `shims.d.ts`.
-- Root cause: the public TypeScript wrapper namespace and the native C++ namespace had the same name. PXT generates ambient declarations from C++ and they collided with non-ambient TypeScript wrapper implementations.
-- Kept the public TypeScript namespace `microbitPolyAudio` unchanged for Music compatibility.
-- Renamed the native C++ namespace to `microbitPolyAudioNative` and redirected all six TypeScript `//% shim=` annotations to it.
-- Added structural regression assertions that the two namespaces remain distinct and all six mappings remain connected.
-- The MakeCode V2 build passed on commit `f7b6ee1910a1cfcf20f35b8257ba71e94b52e083` after the namespace split and empty generated-metadata files. The build log records creation of `built/mbcodal-binary.hex`.
-- The successful build on commit `5f24306b44d1e89904ccf1dc0d228c802c394e61` uploaded `microbit-v2-os-5f24306b44d1e89904ccf1dc0d228c802c394e61` (457,115 bytes). The artifact expires on December 30, 2026. [Open the successful build](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46412698739).
+The public TypeScript API remains in the `microbitPolyAudio` namespace. The C++ implementation uses the distinct internal namespace `microbitPolyAudioNative`, and the TypeScript `//% shim=` annotations map each public function to its matching native function. PXT generates ambient declarations from the native namespace; keeping the namespaces distinct prevents TypeScript overload-signature collisions.
