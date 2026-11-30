@@ -42,7 +42,7 @@ There are exactly four menu entries: Games, Clock, Sensors and Music. The touch-
 - Long A+B is reserved for the existing Bluetooth UART synchronization toggle.
 - Short A+B exits Clock.
 - Clock timekeeping and flash-checkpoint service are updated by the OS even while another application is foregrounded.
-- Leaving Clock disables its advertising mode and saves a dirty checkpoint.
+- BLE UART is an OS-level service: advertising remains available while awake across app changes, pauses during explicit sleep, and resumes on wake when BLE is enabled. Leaving Clock does not disable it; dirty clock checkpoints remain managed by the OS.
 
 ### Sensors
 
@@ -79,6 +79,13 @@ The audio backend and power-management runtime target the BBC micro:bit V2. CI s
 - The idle state uses the micro:bit V2 Power extension's wait-mode low-power request, with buttons A and B configured as wake sources.
 - The Clock has no battery-backed RTC. Its flash checkpoint is a holdover timestamp, not an accurate current time after power loss. Real-world time still needs to be synchronized from its host.
 - Elapsed-time catch-up after low-power wait uses the MakeCode running-time counter; exact clock continuity and wake behavior must be verified on the physical board.
+
+## Opening in Microsoft MakeCode
+
+- Canonical editable source: [development branch](https://github.com/Phuocws13/microbit-operating-system/tree/os/four-app-kernel).
+- In MakeCode, select **Import → Import URL** and paste the branch URL to open the source project.
+- The CI-produced `built/mbcodal-binary.hex` can be loaded through **Import → Import File** as a compiled V2 project/firmware artifact. Use the source branch for ongoing code edits.
+- The project requires the V2 CODAL target because the Music app includes native C++ audio code. Do not switch it to the V1 DAL target.
 
 ## Validation
 
