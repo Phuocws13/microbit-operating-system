@@ -146,6 +146,19 @@ def main() -> None:
     require("extensions/microbit-polyphonic-audio/main.ts" in manifest["files"], "Audio shim is absent from root project files")
     require("extensions/microbit-polyphonic-audio/polyphonic.cpp" in manifest["files"], "Audio C++ source is absent from root project files")
 
+    # PXT generates ambient declarations from the C++ namespace. Keep it
+    # distinct from the public TypeScript wrapper namespace to avoid TS2384.
+    audio_ts = sources["extensions/microbit-polyphonic-audio/main.ts"]
+    audio_cpp = sources["extensions/microbit-polyphonic-audio/polyphonic.cpp"]
+    require("namespace microbitPolyAudio {" in audio_ts, "Public Music audio API namespace changed")
+    require("namespace microbitPolyAudioNative {" in audio_cpp, "Native audio namespace must be private and distinct")
+    require("namespace microbitPolyAudio {" not in audio_cpp, "Native and TypeScript audio namespaces must not collide")
+    for native_api in ("setToneShape", "init", "playNote", "setVoiceGain", "stopVoice", "stopAll"):
+        require(
+            f"shim=microbitPolyAudioNative::{native_api}" in audio_ts,
+            f"Public audio wrapper {native_api} is not mapped to its native implementation",
+        )
+
     # All root TypeScript files share one PXT scope. Top-level names must be unique.
     declared: dict[str, str] = {}
     for filename, source in sources.items():
