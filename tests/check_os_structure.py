@@ -168,6 +168,15 @@ def main() -> None:
     require("flashstorage.put" in clock and "flashstorage.get" in clock, "Clock flash checkpoint functionality is missing")
     require("function clockSystemUpdate" in clock, "Clock background time service is missing")
     require(
+        "BLE advertising remains available while awake" in clock,
+        "Clock header must describe OS-level BLE advertising accurately",
+    )
+    readme = read("README.md")
+    require(
+        "Import URL" in readme and "Import File" in readme and "os/four-app-kernel" in readme,
+        "README must explain how to open editable source and compiled HEX in MakeCode",
+    )
+    require(
         "BLE UART is an OS service" in clock and "enableBluetooth()" in clock[clock.index("function clockSystemInit"):],
         "OS initialization must enable BLE discoverability independently of the Clock UI",
     )
