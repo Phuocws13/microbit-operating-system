@@ -60,6 +60,10 @@ def main() -> None:
     for name in ("bluetooth", "microbit-pxt-flashstorage", "power", "microphone"):
         require(name in dependencies, f"Missing MakeCode dependency: {name}")
     require(
+        manifest.get("disablesVariants") == ["mbdal"],
+        "The root project must exclude the V1 DAL variant for its V2 CODAL audio backend",
+    )
+    require(
         dependencies["microphone"] == "*",
         "Sensor microphone package must be explicit and reproducible",
     )
