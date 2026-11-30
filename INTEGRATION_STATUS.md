@@ -112,7 +112,8 @@ The public TypeScript API remains in the `microbitPolyAudio` namespace. The C++ 
 
 ## Latest CI verification — November 30, 2026
 
-- Source-integrity checks passed on commit `628714821b5ff702a9e06d4dac158bb9765e7cd5`: [run 46413176689](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46413176689).
-- MakeCode V2 CODAL build and artifact upload passed on the same commit: [run 46413176751](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46413176751).
-- Firmware artifact: `microbit-v2-os-628714821b5ff702a9e06d4dac158bb9765e7cd5`, 457,115 bytes, retained until December 30, 2026.
+- Source-integrity checks passed on commit `c030bda66e2665ee1656ef4e5caf2ca82d8db48a`: [run 46414707571](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46414707571).
+- MakeCode V2 CODAL build and artifact upload passed on the same commit: [run 46414707482](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46414707482).
+- Firmware artifact: `microbit-v2-os-c030bda66e2665ee1656ef4e5caf2ca82d8db48a`, 457,130 bytes, retained until December 30, 2026.
+- This revision defers periodic Clock flash checkpoints while Music is foregrounded, avoiding background flash writes in the 4 ms playback scheduler. Clock timekeeping continues during playback.
 - The validated V2 source still requires physical-board acceptance testing; no flash or hardware test is claimed.
