@@ -168,6 +168,26 @@ def main() -> None:
     require("flashstorage.put" in clock and "flashstorage.get" in clock, "Clock flash checkpoint functionality is missing")
     require("function clockSystemUpdate" in clock, "Clock background time service is missing")
     require(
+        "BLE UART is an OS service" in clock and "enableBluetooth()" in clock[clock.index("function clockSystemInit"):],
+        "OS initialization must enable BLE discoverability independently of the Clock UI",
+    )
+    require(
+        "function clockSystemSetAwake(awake: boolean)" in clock,
+        "OS BLE advertising must support awake/sleep power-state transitions",
+    )
+    require(
+        "clockSystemSetAwake(false)" in main_source and "clockSystemSetAwake(true)" in main_source,
+        "OS sleep and wake transitions must pause and resume BLE advertising",
+    )
+    require(
+        "BLE_ADVERTISING_TIMEOUT_MS" not in clock,
+        "BLE advertising must not silently expire while the OS is awake",
+    )
+    require(
+        "function clockAppStop(): void {\n    // BLE belongs to the OS" in clock,
+        "Leaving Clock must not disable the OS BLE service",
+    )
+    require(
         "clockDirty && allowStorageWrites" in clock,
         "Clock background flash checkpoints must be deferrable during Music playback",
     )
