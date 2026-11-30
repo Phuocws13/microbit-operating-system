@@ -23,7 +23,7 @@
 using namespace pxt;
 using namespace codal;
 
-namespace microbitPolyAudio {
+namespace microbitPolyAudioNative {
 
 static const int POLY_VOICE_CAPACITY = 12;
 static const int POLY_SAMPLE_RATE = 44100;
@@ -340,4 +340,4 @@ void stopAll() {
 #endif
 }
 
-} // namespace microbitPolyAudio
+} // namespace microbitPolyAudioNative
