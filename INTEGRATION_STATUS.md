@@ -27,15 +27,16 @@
 - The micro:bit V2 Power extension is pinned at v0.2.7; low-power entry and wake must be confirmed on the physical board.
 - CI is restricted to the `mbcodal` variant because the OS and native audio backend use V2 CODAL-only interfaces; the V1 DAL build is intentionally excluded.
 - The Sensors `microphone` package is declared explicitly to avoid relying on MakeCode's automatic migration.
-- The Music native C++ extension has not yet been compiled by the hosted MakeCode/PXT toolchain.
+- The Music native C++ extension compiled successfully in the hosted MakeCode/PXT V2 build on commit `5f24306b44d1e89904ccf1dc0d228c802c394e61`.
 - No firmware flash or physical micro:bit V2 test has been performed as part of this change.
 
 ## Required next validation
 
-1. Confirm the structural test workflow passes.
-2. Import the branch as a MakeCode project and run its TypeScript/PXT check.
-3. Complete the hosted native C++ build for the audio extension.
-4. Flash and test boot, menu, app lifecycle, BLE, sensors, Music, power wait and wake on the actual micro:bit V2.
+1. Flash the generated `mbcodal-binary.hex` on the actual micro:bit V2.
+2. Test boot/menu input timing and repeated application entry/exit.
+3. Test Clock BLE synchronization, flash checkpoint behavior, and timekeeping across low-power wait.
+4. Test Sensors sampling, Music playback/visualizer timing, and speaker shutdown/re-entry.
+5. Measure idle current and verify button-based wake behavior on the physical board.
 
 
 ## Follow-up refinement
@@ -50,14 +51,14 @@
 
 - The first automated MakeCode build resolved the pinned Flash Storage and Power packages, then failed because the nested local audio package was not materialized by the project builder.
 - The root MakeCode manifest now lists the Music audio TypeScript shim and native C++ implementation directly as root-project source files. The original extension manifest is retained for provenance; the redundant local-package dependency is removed.
-- The MakeCode build workflow must be rerun to verify TypeScript and native audio compilation.
+- The MakeCode V2 build now passes TypeScript and native C++ compilation; the V2 CODAL firmware artifact is uploaded by the workflow.
 
 
 ## Root shim declaration
 
 - The MakeCode compiler's next validation pass requested a root-level `shims.d.ts` because the native C++ source is compiled in the main project.
-- Added the required root metadata file to the manifest; it must remain empty so MakeCode can generate native shim declarations without ambient/non-ambient conflicts.
-- The source-integrity regression test now requires this file; the subsequent MakeCode build remains the authority for whether this package layout is valid.
+- Added both root generated-metadata files to the manifest. They remain empty in source control so MakeCode can generate declarations without ambient/non-ambient conflicts.
+- The successful MakeCode V2 build validates this packaging approach.
 
 
 ## Companion C++ enum metadata
@@ -74,4 +75,4 @@
 - Renamed the native C++ namespace to `microbitPolyAudioNative` and redirected all six TypeScript `//% shim=` annotations to it.
 - Added structural regression assertions that the two namespaces remain distinct and all six mappings remain connected.
 - The MakeCode V2 build passed on commit `f7b6ee1910a1cfcf20f35b8257ba71e94b52e083` after the namespace split and empty generated-metadata files. The build log records creation of `built/mbcodal-binary.hex`.
-- The MakeCode workflow now uploads the V2 firmware artifact after a successful build; the artifact step itself will be checked by the next CI run.
+- The successful build on commit `5f24306b44d1e89904ccf1dc0d228c802c394e61` uploaded `microbit-v2-os-5f24306b44d1e89904ccf1dc0d228c802c394e61` (457,115 bytes). The artifact expires on December 30, 2026. [Open the successful build](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46412698739).
