@@ -112,8 +112,8 @@ The public TypeScript API remains in the `microbitPolyAudio` namespace. The C++ 
 
 ## Latest CI verification — November 30, 2026
 
-- Source-integrity checks passed on commit `c030bda66e2665ee1656ef4e5caf2ca82d8db48a`: [run 46414707571](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46414707571).
-- MakeCode V2 CODAL build and artifact upload passed on the same commit: [run 46414707482](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46414707482).
-- Firmware artifact: `microbit-v2-os-c030bda66e2665ee1656ef4e5caf2ca82d8db48a`, 457,130 bytes, retained until December 30, 2026.
-- This revision defers periodic Clock flash checkpoints while Music is foregrounded, avoiding background flash writes in the 4 ms playback scheduler. Clock timekeeping continues during playback.
-- The validated V2 source still requires physical-board acceptance testing; no flash or hardware test is claimed.
+- The OS-level BLE update makes UART discoverable while the OS is awake, retains BLE across application changes, and pauses advertising during the explicit low-power sleep state.
+- The Clock app's existing long A+B BLE toggle and UART time synchronization protocol remain available.
+- Background Clock flash checkpoints remain deferred while Music is foregrounded to protect its 4 ms playback scheduler.
+- The updated branch is awaiting source-integrity and MakeCode V2 build verification.
+- Physical-board validation remains required for Windows/Android discovery, reconnect behavior, app transitions, sleep/wake advertising, and Music playback stability.
