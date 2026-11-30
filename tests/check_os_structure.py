@@ -167,6 +167,14 @@ def main() -> None:
         require(api in clock, f"Clock BLE functionality is missing {api}")
     require("flashstorage.put" in clock and "flashstorage.get" in clock, "Clock flash checkpoint functionality is missing")
     require("function clockSystemUpdate" in clock, "Clock background time service is missing")
+    require(
+        "clockDirty && allowStorageWrites" in clock,
+        "Clock background flash checkpoints must be deferrable during Music playback",
+    )
+    require(
+        "clockSystemUpdate(now, allowClockStorageWrites)" in main_source,
+        "OS scheduler must defer Clock flash writes while Music is foregrounded",
+    )
 
     sensors = sources["microbit-Sensors.ts"]
     require("microphoneBuffer = [0, 0, 0]" not in sensors, "Sensor page transitions should reuse the microphone buffer")
