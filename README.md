@@ -35,15 +35,15 @@ If MakeCode reports an unsupported native extension or target, do not remove the
 
 ## Build and regression validation
 
-The following hosted checks have passed:
+The latest hosted checks have passed on commit `7441ed3929a0558872569974204b6b2940244ccd`:
 
-- Source-integrity workflow: [run 46412698318](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46412698318)
-- MakeCode V2 build and artifact upload: [run 46412698739](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46412698739)
+- Source-integrity workflow: [run 46419646120](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46419646120)
+- MakeCode V2 build and artifact upload: [run 46419646052](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46419646052)
 - Editor version: MakeCode micro:bit beta v9.1.2.
 - Native V2 build produced `built/mbcodal-binary.hex`.
-- Uploaded firmware artifact: `microbit-v2-os-5f24306b44d1e89904ccf1dc0d228c802c394e61`, 457,115 bytes, retained until 2026-12-30.
+- Uploaded firmware artifact: `microbit-v2-os-7441ed3929a0558872569974204b6b2940244ccd`, 457,007 bytes, retained until 2026-12-30.
 
-The artifact belongs to commit `5f24306b44d1e89904ccf1dc0d228c802c394e61`. Later changes described below affect CI workflow filtering, regression checks and documentation, not application source or firmware contents.
+The latest successful build includes the current V2 firmware source. The artifact is retained until December 30, 2026.
 
 ## Build-system fixes
 
