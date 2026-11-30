@@ -7,7 +7,7 @@ namespace microbitPolyAudio {
      * Select the waveform used for notes started after this call.
      * 0 = sine, 1 = triangle, 2 = square, 3 = sawtooth.
      */
-    //% shim=microbitPolyAudio::setToneShape
+    //% shim=microbitPolyAudioNative::setToneShape
     export function setToneShape(shape: number): number {
         return 0;
     }
@@ -16,7 +16,7 @@ namespace microbitPolyAudio {
      * Initialize exactly voiceCount independent mixer voices.
      * Supported count: 1..12. Returns 0 on success, negative on failure.
      */
-    //% shim=microbitPolyAudio::init
+    //% shim=microbitPolyAudioNative::init
     export function init(voiceCount: number): number {
         return 0;
     }
@@ -26,23 +26,23 @@ namespace microbitPolyAudio {
      * frequencyHz: 20..12000, durationMs: 1..60000, velocity: 1..127.
      * Notes receive a short, smooth attack/release envelope in the native layer.
      */
-    //% shim=microbitPolyAudio::playNote
+    //% shim=microbitPolyAudioNative::playNote
     export function playNote(voice: number, frequencyHz: number, durationMs: number, velocity: number): number {
         return 0;
     }
 
     /** Set one voice's gain in thousandths (0..1000). */
-    //% shim=microbitPolyAudio::setVoiceGain
+    //% shim=microbitPolyAudioNative::setVoiceGain
     export function setVoiceGain(voice: number, gainPermille: number): void {
     }
 
     /** Stop only the selected voice. */
-    //% shim=microbitPolyAudio::stopVoice
+    //% shim=microbitPolyAudioNative::stopVoice
     export function stopVoice(voice: number): void {
     }
 
     /** Stop every allocated voice. */
-    //% shim=microbitPolyAudio::stopAll
+    //% shim=microbitPolyAudioNative::stopAll
     export function stopAll(): void {
     }
 }
