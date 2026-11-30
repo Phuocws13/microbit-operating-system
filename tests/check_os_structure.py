@@ -77,19 +77,19 @@ def main() -> None:
         ("MakeCode", build_workflow),
         ("Source integrity", source_workflow),
     ):
-        require("\\n  push:\\n" in workflow_text, f"{workflow_name} workflow is missing push triggers")
-        require("\\n  pull_request:\\n" in workflow_text, f"{workflow_name} workflow is missing pull_request triggers")
-        require("\\nconcurrency:\\n" in workflow_text, f"{workflow_name} workflow is missing concurrency configuration")
+        require("\n  push:\n" in workflow_text, f"{workflow_name} workflow is missing push triggers")
+        require("\n  pull_request:\n" in workflow_text, f"{workflow_name} workflow is missing pull_request triggers")
+        require("\nconcurrency:\n" in workflow_text, f"{workflow_name} workflow is missing concurrency configuration")
 
-        push_block = workflow_text.split("\\n  push:\\n", 1)[1].split("\\n  pull_request:\\n", 1)[0]
-        pr_block = workflow_text.split("\\n  pull_request:\\n", 1)[1].split("\\nconcurrency:\\n", 1)[0]
+        push_block = workflow_text.split("\n  push:\n", 1)[1].split("\n  pull_request:\n", 1)[0]
+        pr_block = workflow_text.split("\n  pull_request:\n", 1)[1].split("\nconcurrency:\n", 1)[0]
         push_branches = push_block.split("paths-ignore:", 1)[0]
         push_paths = push_block.split("paths-ignore:", 1)[1] if "paths-ignore:" in push_block else ""
         pr_branches = pr_block.split("paths-ignore:", 1)[0]
         pr_paths = pr_block.split("paths-ignore:", 1)[1] if "paths-ignore:" in pr_block else ""
 
         require(
-            'branches:\\n      - main\\n      - "os/**"' in push_branches,
+            'branches:\n      - main\n      - "os/**"' in push_branches,
             f"{workflow_name} push trigger must include main and os/* branches",
         )
         require(
@@ -97,7 +97,7 @@ def main() -> None:
             f"{workflow_name} push trigger must ignore documentation-only edits",
         )
         require(
-            'branches:\\n      - main' in pr_branches,
+            'branches:\n      - main' in pr_branches,
             f"{workflow_name} pull_request trigger must target main",
         )
         require(
