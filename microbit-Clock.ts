@@ -951,7 +951,7 @@ function clockAppStop(): void {
 }
 
 // Runs in every awake OS state so the clock is not tied to its foreground UI.
-function clockSystemUpdate(now: number): void {
+function clockSystemUpdate(now: number, allowStorageWrites: boolean = true): void {
     if (!clockSystemInitialized) clockSystemInit()
     let elapsed = elapsedMilliseconds(previousLoopTime, now)
     previousLoopTime = now
@@ -963,7 +963,10 @@ function clockSystemUpdate(now: number): void {
             advanceOneSecond()
         }
         millisecondsSinceCheckpoint += elapsed
-        if (clockDirty) {
+        // Flash writes can stall the 4 ms Music scheduler and disturb playback.
+        // Continue tracking elapsed time, but defer background checkpoints until
+        // the foreground app is no longer Music.
+        if (clockDirty && allowStorageWrites) {
             if (storageWriteFailed) {
                 if (elapsedMilliseconds(lastStorageAttemptAt, now) >= FLASH_RETRY_INTERVAL_MS) {
                     saveClock()
