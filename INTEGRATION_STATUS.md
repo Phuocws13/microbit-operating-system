@@ -119,10 +119,11 @@ The public TypeScript API remains in the `microbitPolyAudio` namespace. The C++ 
 
 ## Latest CI verification — November 30, 2026
 
-- The OS-level BLE update makes UART discoverable while the OS is awake, retains BLE across application changes, and pauses advertising during the explicit low-power sleep state.
-- The Clock app's existing long A+B BLE toggle and UART time synchronization protocol remain available.
+- The OS-level BLE update makes UART discoverable while the OS is awake, retains BLE across application changes, and pauses advertising during explicit low-power sleep.
+- The Clock app's long A+B BLE toggle and UART time synchronization protocol remain available.
 - Background Clock flash checkpoints remain deferred while Music is foregrounded to protect its 4 ms playback scheduler.
-- Source-integrity checks passed on commit `767186161abbca026c1f86a58716a877bfdb1bbe`: [run 46417313040](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46417313040).
-- The MakeCode V2 CODAL build and artifact upload passed on the same commit: [run 46417313055](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46417313055).
-- Firmware artifact: `microbit-v2-os-767186161abbca026c1f86a58716a877bfdb1bbe`, 457,007 bytes, retained until December 30, 2026.
-- Physical-board validation remains required for Windows/Android discovery, reconnect behavior, app transitions, sleep/wake advertising, and Music playback stability.
+- MakeCode import guidance and BLE documentation are covered by source-integrity regression checks.
+- Source-integrity checks passed on commit `7441ed3929a0558872569974204b6b2940244ccd`: [run 46419646120](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46419646120).
+- The MakeCode V2 CODAL build and firmware artifact upload passed on the same commit: [run 46419646052](https://github.com/Phuocws13/microbit-operating-system/actions/runs/46419646052).
+- Firmware artifact: `microbit-v2-os-7441ed3929a0558872569974204b6b2940244ccd`, 457,007 bytes, retained until December 30, 2026.
+- No physical-board test has been performed; Windows/Android BLE discovery, reconnection, sleep/wake, app transitions, battery use and Music playback still require hands-on validation.
