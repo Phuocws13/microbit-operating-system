@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - "README.md"
-      - "INTEGRATION_STATUS.md"
       - "os/**"
     paths-ignore:
       - "README.md"
@@ -14,6 +11,9 @@ on:
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - "README.md"
+      - "INTEGRATION_STATUS.md"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -24,8 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # This OS and its native audio mixer target micro:bit V2 CODAL only.
-      # Do not build the DAL/V1 variant: MicroBitAudio and the CODAL sound
-      # synthesizer headers are intentionally not part of the V1 runtime.
+      # Do not build the DAL/V1 variant: MicroBitAudio and CODAL synthesizer
+      # headers are intentionally not part of the V1 runtime.
       PXT_COMPILE_SWITCHES: csv---mbcodal
     steps:
       - name: Check out repository
