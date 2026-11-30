@@ -105,3 +105,8 @@ The Music audio shim and `polyphonic.cpp` are included directly in the root `pxt
 
 The root `shims.d.ts` file is included in the MakeCode manifest because the native audio C++ implementation is compiled as part of the root project.
 The audio backend uses numeric arguments and declares no extension-specific C++ enum, so the root `enums.d.ts` currently contains only the standard auto-generated marker.
+
+
+### Native audio shim namespaces
+
+The public TypeScript API remains in the `microbitPolyAudio` namespace. The C++ implementation uses the distinct internal namespace `microbitPolyAudioNative`, and the TypeScript `//% shim=` annotations map each public function to its matching native function. PXT generates ambient declarations from the native namespace; keeping the namespaces distinct prevents TypeScript overload-signature collisions.
