@@ -14,11 +14,24 @@ The default `main` branch has not been changed. The development branch contains 
 - A/B menu navigation; long A+B launches the selected app.
 - Short A+B from the main menu enters CODAL wait-mode low power; A and B are configured as wake sources.
 - Application start/update/stop lifecycles and exit callbacks.
-- Clock elapsed-time and persistence service runs as a system service; Clock UI and its BLE interactions are foreground-only.
+- Clock elapsed-time and persistence service runs as a system service; BLE UART is an OS-level service available while awake, independent of the foreground app.
 - Games V14.1 engine configuration and deferred app exit are preserved.
 - Sensors uses the onboard accelerometer, compass, temperature sensor and microphone; the microphone buffer is reused rather than reallocated on page transitions.
 - Music remains Smart Chord Player V3.10.1 with exactly one native synthesizer voice and the existing monophonic song/converter model.
 - Native audio C++ and public TypeScript wrapper namespaces are separated to prevent generated ambient declaration conflicts.
+
+## Open the project in Microsoft MakeCode
+
+The editable project is the complete source tree on the `os/four-app-kernel` branch. To open it in the Microsoft MakeCode micro:bit editor:
+
+1. Open [MakeCode for micro:bit](https://makecode.microbit.org/).
+2. Choose **Import** and then **Import URL**.
+3. Paste this branch URL: `https://github.com/Phuocws13/microbit-operating-system/tree/os/four-app-kernel`.
+4. Let MakeCode resolve the project dependencies. The native C++ audio extension requires the V2 CODAL target; this project intentionally excludes the V1 DAL variant.
+
+The CI build also publishes `built/mbcodal-binary.hex`. In MakeCode, use **Import** → **Import File** to load a downloaded `.hex` file when you want to inspect or continue from the compiled project metadata, or use the source-branch URL above for the canonical editable source. The `.hex` is the compiled V2 firmware; it is not a substitute for the source tree when making changes.
+
+If MakeCode reports an unsupported native extension or target, do not remove the C++ files or switch to V1. Use the V2 CODAL build and report the exact editor error.
 
 ## Build and regression validation
 
