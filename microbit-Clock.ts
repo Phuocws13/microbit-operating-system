@@ -16,7 +16,8 @@
 // - Immediate flash save after successful synchronization
 // - Read-back verification and delayed storage retries
 // - Restores the last saved time after restart
-// - BLE advertising automatically stops after five minutes
+// - BLE UART is managed by the OS: advertising remains available while awake
+//   and pauses only during explicit OS sleep
 // - Long A+B press toggles BLE mode
 // - Radar animation while BLE mode is enabled
 // - A: Display time
