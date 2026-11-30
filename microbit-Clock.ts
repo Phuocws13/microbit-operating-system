@@ -49,8 +49,6 @@
 // 1. CONFIGURATION
 // ============================================================================
 
-const BLE_ADVERTISING_TIMEOUT_MS = 5 * 60 * 1000
-
 const SYNC_TIMEOUT_MS = 15 * 1000
 const SYNC_REQUEST_INTERVAL_MS = 2 * 1000
 
@@ -725,6 +723,23 @@ function toggleBluetooth(): void {
     }
 }
 
+// Pause advertising during the OS low-power sleep state without changing the
+// user's BLE preference or tearing down an established UART connection.
+function clockSystemSetAwake(awake: boolean): void {
+    if (!bleEnabled) return
+
+    if (awake) {
+        if (bleAdvertisingStopped) {
+            bluetooth.startUartService()
+            bleAdvertisingStopped = false
+            bleActivatedAt = input.runningTime()
+        }
+    } else if (!bleAdvertisingStopped) {
+        bluetooth.stopAdvertising()
+        bleAdvertisingStopped = true
+    }
+}
+
 
 // ============================================================================
 // 16. BLUETOOTH CONNECTION EVENTS
@@ -926,6 +941,10 @@ function clockSystemInit(): void {
     loadClock()
     previousLoopTime = input.runningTime()
     clockSystemInitialized = true
+
+    // BLE UART is an OS service, not a Clock-app-only feature.
+    // Keep the device discoverable while the OS is awake.
+    enableBluetooth()
 }
 
 function clockAppStart(): void {
@@ -941,7 +960,7 @@ function clockAppStart(): void {
 }
 
 function clockAppStop(): void {
-    if (bleEnabled) disableBluetooth()
+    // BLE belongs to the OS and remains available across application changes.
     clockAppActive = false
     buttonMode = BUTTON_WAIT_RELEASE
     chordHandled = false
@@ -975,12 +994,6 @@ function clockSystemUpdate(now: number, allowStorageWrites: boolean = true): voi
                 saveClock()
             }
         }
-    }
-
-    if (bleEnabled && !bleAdvertisingStopped &&
-        elapsedMilliseconds(bleActivatedAt, now) >= BLE_ADVERTISING_TIMEOUT_MS) {
-        bluetooth.stopAdvertising()
-        bleAdvertisingStopped = true
     }
 
     if (syncPending && bleEnabled && bluetoothConnected) {
