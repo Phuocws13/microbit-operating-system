@@ -73,4 +73,5 @@
 - Kept the public TypeScript namespace `microbitPolyAudio` unchanged for Music compatibility.
 - Renamed the native C++ namespace to `microbitPolyAudioNative` and redirected all six TypeScript `//% shim=` annotations to it.
 - Added structural regression assertions that the two namespaces remain distinct and all six mappings remain connected.
-- The next MakeCode V2 build must confirm the TypeScript/native shim correction.
+- The MakeCode V2 build passed on commit `f7b6ee1910a1cfcf20f35b8257ba71e94b52e083` after the namespace split and empty generated-metadata files. The build log records creation of `built/mbcodal-binary.hex`.
+- The MakeCode workflow now uploads the V2 firmware artifact after a successful build; the artifact step itself will be checked by the next CI run.
