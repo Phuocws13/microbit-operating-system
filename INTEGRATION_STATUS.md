@@ -64,3 +64,13 @@
 
 - The subsequent MakeCode pass requested `enums.d.ts` after accepting the root `shims.d.ts`.
 - Added the companion file and manifest entry. Both root generated metadata files are intentionally empty in source control and populated by the MakeCode build when required.
+
+
+## Native shim namespace correction
+
+- The V2 native C++ build reached firmware-hex generation, but TypeScript compilation then reported TS2384 overload-signature conflicts in generated `shims.d.ts`.
+- Root cause: the public TypeScript wrapper namespace and the native C++ namespace had the same name. PXT generates ambient declarations from C++ and they collided with non-ambient TypeScript wrapper implementations.
+- Kept the public TypeScript namespace `microbitPolyAudio` unchanged for Music compatibility.
+- Renamed the native C++ namespace to `microbitPolyAudioNative` and redirected all six TypeScript `//% shim=` annotations to it.
+- Added structural regression assertions that the two namespaces remain distinct and all six mappings remain connected.
+- The next MakeCode V2 build must confirm the TypeScript/native shim correction.
