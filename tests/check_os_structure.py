@@ -74,6 +74,7 @@ def main() -> None:
         "The V2-only OS must compile the CODAL variant, not the V1 DAL variant",
     )
     require("cancel-in-progress: true" in build_workflow, "Superseded MakeCode builds should be cancelled")
+    require('"README.md"' in build_workflow and '"INTEGRATION_STATUS.md"' in build_workflow, "Documentation-only edits should not trigger native builds")
     require("Upload BBC micro:bit V2 firmware" in build_workflow, "V2 firmware artifact upload is missing")
     require("built/mbcodal-binary.hex" in build_workflow, "The artifact must be the V2 CODAL binary")
     require("microbit-polyphonic-audio" not in dependencies, "Audio shim should compile as root-project files")
